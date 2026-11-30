@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/db';
 import { route } from '@/lib/api/route';
+import { assertOwnPaymentMethod } from '@/lib/api/ownership';
 import { transactionSchema } from '@/lib/validation';
 
 export const GET = route(async (request, { userId }) => {
@@ -32,6 +33,7 @@ export const GET = route(async (request, { userId }) => {
 
 export const POST = route(async (request, { userId }) => {
   const data = transactionSchema.parse(await request.json());
+  await assertOwnPaymentMethod(userId, data.paymentMethodId);
 
   const transaction = await prisma.transaction.create({
     data: {

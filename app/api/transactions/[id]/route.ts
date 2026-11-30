@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/db';
 import { notFound, route } from '@/lib/api/route';
+import { assertOwnPaymentMethod } from '@/lib/api/ownership';
 import { updateTransactionSchema } from '@/lib/validation';
 
 interface Context {
@@ -27,6 +28,7 @@ export const PUT = route<Context>(async (request, { params, userId }) => {
   const { id } = await params;
   const existing = await findOwnTransaction(id, userId);
   const data = updateTransactionSchema.parse(await request.json());
+  await assertOwnPaymentMethod(userId, data.paymentMethodId);
 
   const transaction = await prisma.transaction.update({
     where: { id },
