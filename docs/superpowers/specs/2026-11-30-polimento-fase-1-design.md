@@ -98,7 +98,7 @@ Banco: **Docker**, escolha do João (é o mesmo ambiente do CI). O Postgres loca
   - Como a importação é tudo ou nada, o preview mostra essas linhas antes de importar.
 - **Método de pagamento no CSV:** a busca pelo nome ignora maiúsculas e acentos. Se houver mais de um método com o mesmo nome, usa o criado primeiro e mostra um aviso no preview.
 - **Dashboard:**
-  - "Gastos por categoria" usa todas as despesas do mês (pagas e pendentes), porque o orçamento também conta as pendentes.
+  - "Gastos por categoria" usa as despesas **pagas** do mês. É o mesmo critério do resumo de orçamento (`app/api/budgets/summary` filtra `status: 'PAID'`), para os dois números baterem. *Corrigido ao ler o código: a versão anterior deste item dizia que o orçamento contava as pendentes, e não conta.*
   - "Últimas transações" ordena por `date` desc e, no empate, por `createdAt` desc.
   - "Saldo" considera só as transações **pagas com data até hoje**.
 
