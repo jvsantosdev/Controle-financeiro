@@ -1,4 +1,4 @@
-import { prisma } from './db';
+import { prisma } from '@/lib/db';
 import bcrypt from 'bcryptjs';
 
 export async function getUserByEmail(email: string) {

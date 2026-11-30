@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
-import { createUser, getUserByEmail } from '@/lib/auth';
+import { Prisma } from '@prisma/client';
 import { z } from 'zod';
+import { badRequest, publicRoute } from '@/lib/api/route';
+import { createUser, getUserByEmail } from '@/lib/auth/users';
 
 const registerSchema = z.object({
   name: z.string().min(2, 'Nome deve ter pelo menos 2 caracteres').optional(),
@@ -8,52 +10,22 @@ const registerSchema = z.object({
   password: z.string().min(6, 'Senha deve ter pelo menos 6 caracteres'),
 });
 
-export async function POST(request: Request) {
-  try {
-    const body = await request.json();
-    const validated = registerSchema.safeParse(body);
+export const POST = publicRoute(async (request) => {
+  const { email, password, name } = registerSchema.parse(await request.json());
 
-    if (!validated.success) {
-      return NextResponse.json(
-        { error: validated.error.issues[0]?.message || 'Dados inválidos' },
-        { status: 400 }
-      );
-    }
-
-    const { email, password, name } = validated.data;
-
-    // Check if user already exists
-    const existingUser = await getUserByEmail(email);
-    if (existingUser) {
-      return NextResponse.json(
-        { error: 'Email já está em uso' },
-        { status: 400 }
-      );
-    }
-
-    const newUser = await createUser({ email, password, name });
-    if (!newUser) {
-      return NextResponse.json(
-        { error: 'Erro ao criar usuário' },
-        { status: 500 }
-      );
-    }
-
-    return NextResponse.json(
-      { message: 'Conta criada com sucesso' },
-      { status: 201 }
-    );
-  } catch (error: any) {
-    console.error('Registration error:', error);
-    if (error.code === 'P2002') {
-      return NextResponse.json(
-        { error: 'Email já está em uso' },
-        { status: 400 }
-      );
-    }
-    return NextResponse.json(
-      { error: error?.message || 'Erro interno do servidor' },
-      { status: 500 }
-    );
+  if (await getUserByEmail(email)) {
+    throw badRequest('Email já está em uso');
   }
-}
+
+  try {
+    await createUser({ email, password, name });
+  } catch (error) {
+    // Cadastro simultâneo com o mesmo email: a constraint única do banco decide.
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+      throw badRequest('Email já está em uso');
+    }
+    throw error;
+  }
+
+  return NextResponse.json({ message: 'Conta criada com sucesso' }, { status: 201 });
+});

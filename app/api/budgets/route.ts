@@ -1,89 +1,55 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { NextResponse } from 'next/server';
+import { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/db';
-import { getCurrentUserId } from '@/lib/auth/session';
+import { HttpError, route } from '@/lib/api/route';
 import { budgetSchema } from '@/lib/validation';
 
-export async function GET(request: NextRequest) {
-  try {
-    const userId = await getCurrentUserId();
-    
-    const { searchParams } = new URL(request.url);
-    const month = searchParams.get('month');
-    
-    const where: any = { userId };
-    if (month) {
-      const monthDate = new Date(month);
-      const startOfMonth = new Date(monthDate.getFullYear(), monthDate.getMonth(), 1);
-      const endOfMonth = new Date(monthDate.getFullYear(), monthDate.getMonth() + 1, 0);
-      where.month = {
-        gte: startOfMonth,
-        lte: endOfMonth,
-      };
-    }
-    
-    const budgets = await prisma.budget.findMany({
-      where,
-      orderBy: { month: 'desc' },
-    });
-    
-    return NextResponse.json(budgets);
-  } catch (error: any) {
-    console.error('Error fetching budgets:', error);
-    return NextResponse.json(
-      { error: error.message || 'Failed to fetch budgets' },
-      { status: 500 }
-    );
-  }
-}
+export const GET = route(async (request, { userId }) => {
+  const month = request.nextUrl.searchParams.get('month');
 
-export async function POST(request: NextRequest) {
-  try {
-    const userId = await getCurrentUserId();
-    const body = await request.json();
-    
-    const validated = budgetSchema.safeParse(body);
-    if (!validated.success) {
-      return NextResponse.json(
-        { error: validated.error.issues[0]?.message || 'Dados inválidos' },
-        { status: 400 }
-      );
-    }
-    
-    const data = validated.data;
-    const monthDate = new Date(data.month);
-    
-    const existingBudget = await prisma.budget.findFirst({
-      where: {
-        userId,
-        category: data.category,
-        month: {
-          gte: new Date(monthDate.getFullYear(), monthDate.getMonth(), 1),
-          lte: new Date(monthDate.getFullYear(), monthDate.getMonth() + 1, 0),
-        },
-      },
-    });
-    
-    if (existingBudget) {
-      return NextResponse.json(
-        { error: 'Budget for this category and month already exists' },
-        { status: 409 }
-      );
-    }
-    
-    const budget = await prisma.budget.create({
-      data: {
-        ...data,
-        month: new Date(data.month),
-        userId,
-      },
-    });
-    
-    return NextResponse.json(budget, { status: 201 });
-  } catch (error: any) {
-    console.error('Error creating budget:', error);
-    return NextResponse.json(
-      { error: error.message || 'Failed to create budget' },
-      { status: 500 }
-    );
+  const where: Prisma.BudgetWhereInput = { userId };
+  if (month) {
+    const monthDate = new Date(month);
+    where.month = {
+      gte: new Date(monthDate.getFullYear(), monthDate.getMonth(), 1),
+      lte: new Date(monthDate.getFullYear(), monthDate.getMonth() + 1, 0),
+    };
   }
-}
+
+  const budgets = await prisma.budget.findMany({
+    where,
+    orderBy: { month: 'desc' },
+  });
+
+  return NextResponse.json(budgets);
+});
+
+export const POST = route(async (request, { userId }) => {
+  const data = budgetSchema.parse(await request.json());
+  const monthDate = new Date(data.month);
+
+  const existingBudget = await prisma.budget.findFirst({
+    where: {
+      userId,
+      category: data.category,
+      month: {
+        gte: new Date(monthDate.getFullYear(), monthDate.getMonth(), 1),
+        lte: new Date(monthDate.getFullYear(), monthDate.getMonth() + 1, 0),
+      },
+    },
+  });
+
+  if (existingBudget) {
+    throw new HttpError(409, 'Já existe um orçamento para esta categoria neste mês');
+  }
+
+  const budget = await prisma.budget.create({
+    data: {
+      ...data,
+      month: monthDate,
+      userId,
+    },
+  });
+
+  return NextResponse.json(budget, { status: 201 });
+});

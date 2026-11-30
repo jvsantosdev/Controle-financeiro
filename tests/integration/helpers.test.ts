@@ -5,11 +5,11 @@ import { jsonRequest } from '../request';
 
 describe('helpers de teste', () => {
   it('actAs controla a sessão vista por lib/auth/session', async () => {
-    await expect(getCurrentUserId()).rejects.toThrow('Not authenticated');
+    await expect(getCurrentUserId()).rejects.toThrow('Não autenticado');
     actAs('abc');
     await expect(getCurrentUserId()).resolves.toBe('abc');
     actAs(null);
-    await expect(getCurrentUserId()).rejects.toThrow('Not authenticated');
+    await expect(getCurrentUserId()).rejects.toThrow('Não autenticado');
   });
 
   it('jsonRequest monta NextRequest com corpo JSON', async () => {
