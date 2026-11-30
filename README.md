@@ -56,6 +56,34 @@ Um gerenciador financeiro pessoal completo desenvolvido com Next.js 15, TypeScri
    bun dev
    ```
 
+## 🐳 Rodando localmente com Docker
+
+O Postgres roda em Docker na porta **5433** (para não colidir com um Postgres local na 5432), com dois bancos: `finflow_dev` e `finflow_test`.
+
+```bash
+cp .env.example .env            # DATABASE_URL aponta para finflow_dev
+npm run db:up                   # sobe o Postgres
+npx prisma migrate deploy       # aplica as migrações no finflow_dev
+npm run db:test:migrate         # aplica as migrações no finflow_test
+npm test                        # testes de integração (usam .env.test)
+```
+
+`.env.test` é commitado de propósito: só contém valores de teste, sem segredo real.
+
+## 🚀 Produção (feito pelo João)
+
+A migração inicial (`0_init`) representa o schema que já existe no Neon. Para o Prisma tratá-la como aplicada, sem rodar nada no banco, o João executa por conta própria:
+
+```bash
+# 1. Conferir se o schema do Neon bate com o schema.prisma (esperado: diff vazio)
+npx prisma migrate diff --from-url $NEON --to-schema-datamodel prisma/schema.prisma --script
+
+# 2. Marcar a migração inicial como já aplicada
+DATABASE_URL=$NEON npx prisma migrate resolve --applied 0_init
+```
+
+Depois disso, `prisma migrate deploy` aplica apenas migrações novas.
+
 ## 🗄️ Estrutura do Banco de Dados
 
 O projeto utiliza Prisma com os seguintes modelos principais:
