@@ -92,6 +92,39 @@ describe('parseTransactionsCsv', () => {
     ]);
   });
 
+  describe('valores com separador de milhar e decimal', () => {
+    const parseValue = (value: string) =>
+      parseTransactionsCsv(`Data;Descrição;Valor\n01/11/2026;A;${value}`, noMethods);
+
+    it.each([
+      ['R$ 1.000', 100000],
+      ['2.500', 250000],
+      ['1.234', 123400],
+      ['1,234', 123400],
+      ['10.999', 1099900],
+      ['1.234.567', 123456700],
+      ['50.5', 5050],
+      ['50,50', 5050],
+      ['1.234,56', 123456],
+      ['1,234.56', 123456],
+      ['-R$ 50,00', 5000],
+    ])('"%s" → %i centavos', (value, cents) => {
+      const { rows, errors } = parseValue(value);
+      expect(errors).toEqual([]);
+      expect(rows[0].amount).toBe(cents);
+    });
+
+    it('"-R$ 50,00" é EXPENSE', () => {
+      expect(parseValue('-R$ 50,00').rows[0].type).toBe('EXPENSE');
+    });
+
+    it.each(['10.9999', '1,2345', '1.234,567', '1.23.4', '12.34.567,00'])('"%s" vira erro (sem arredondar)', (value) => {
+      const { rows, errors } = parseValue(value);
+      expect(rows).toEqual([]);
+      expect(errors).toEqual([{ row: 2, message: `Valor inválido: "${value}"` }]);
+    });
+  });
+
   it('coluna obrigatória ausente vira erro', () => {
     const { rows, errors } = parseTransactionsCsv('Descrição,Valor\nA,1.00', noMethods);
     expect(rows).toEqual([]);

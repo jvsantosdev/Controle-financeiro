@@ -65,25 +65,52 @@ function parseAmount(raw: string): { cents: number; isDebit: boolean } | null {
   const lower = raw.toLowerCase();
   const isDebit = lower.includes('débito') || lower.includes('debito') || lower.includes('debit');
   const negative = raw.includes('-');
-  let numeric = raw.replace(/[^\d.,]/g, '');
-  if (!/\d/.test(numeric)) return null;
+  const numeric = raw.replace(/[^\d.,]/g, '');
+  const split = splitAmount(numeric);
+  if (!split) return null;
+  // Só strings e inteiros: nada de arredondamento por ponto flutuante.
+  const cents = Number(split.integer) * 100 + Number(split.fraction.padEnd(2, '0'));
+  if (!Number.isSafeInteger(cents)) return null;
+  return { cents: negative ? -cents : cents, isDebit };
+}
 
+/** "1.234.567" com separador de milhar `sep` → "1234567"; `null` se os grupos não forem de 3 dígitos. */
+function stripThousands(integer: string, sep: string): string | null {
+  const groups = integer.split(sep);
+  const valid = /^\d{1,3}$/.test(groups[0]) && groups.slice(1).every((g) => /^\d{3}$/.test(g));
+  return valid ? groups.join('') : null;
+}
+
+/**
+ * Separa parte inteira e centavos (0–2 dígitos). Regras:
+ * - com `.` e `,`: o último é o decimal, o outro é de milhar;
+ * - só um separador, uma vez: seguido de exatamente 3 dígitos é milhar ("1.000"), de 1–2 é decimal ("50,5");
+ * - o mesmo separador repetido é milhar ("1.234.567");
+ * - 3+ casas decimais que não são grupo de milhar → `null` (nunca arredonda).
+ */
+function splitAmount(numeric: string): { integer: string; fraction: string } | null {
+  if (!/\d/.test(numeric)) return null;
   const lastComma = numeric.lastIndexOf(',');
   const lastDot = numeric.lastIndexOf('.');
+
   if (lastComma >= 0 && lastDot >= 0) {
-    // O separador que aparece por último é o decimal; o outro é de milhar.
-    const thousands = lastComma > lastDot ? '.' : ',';
-    numeric = numeric.split(thousands).join('').replace(',', '.');
-  } else if (lastComma >= 0) {
-    numeric = numeric.replace(',', '.');
-  } else if (numeric.split('.').length > 2) {
-    numeric = numeric.split('.').join(''); // "1.234.567" → milhar
+    const decimalSep = lastComma > lastDot ? ',' : '.';
+    const thousandsSep = decimalSep === ',' ? '.' : ',';
+    const [integerRaw, fraction, ...rest] = numeric.split(decimalSep);
+    if (rest.length > 0 || !/^\d{1,2}$/.test(fraction)) return null;
+    const integer = stripThousands(integerRaw, thousandsSep);
+    return integer === null ? null : { integer, fraction };
   }
 
-  if (!/^\d+(\.\d+)?$/.test(numeric) && !/^\d*\.\d+$/.test(numeric)) return null;
-  const cents = Math.round(Number(numeric) * 100);
-  if (!Number.isFinite(cents)) return null;
-  return { cents: negative ? -cents : cents, isDebit };
+  const sep = lastComma >= 0 ? ',' : lastDot >= 0 ? '.' : null;
+  if (!sep) return /^\d+$/.test(numeric) ? { integer: numeric, fraction: '' } : null;
+
+  const parts = numeric.split(sep);
+  if (parts.length === 2 && /^\d+$/.test(parts[0]) && /^\d{1,2}$/.test(parts[1])) {
+    return { integer: parts[0], fraction: parts[1] };
+  }
+  const integer = stripThousands(numeric, sep);
+  return integer === null ? null : { integer, fraction: '' };
 }
 
 /** Data em dd/mm/aaaa ou ISO; datas sem hora ficam ao meio-dia UTC (o mesmo dia em qualquer fuso do Brasil). */
