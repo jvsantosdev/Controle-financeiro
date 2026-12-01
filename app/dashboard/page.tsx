@@ -4,23 +4,17 @@ import { useSession } from 'next-auth/react';
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { formatCurrency } from '@/lib/validation';
-import IncomeExpenseChart from '@/components/dashboard/IncomeExpenseChart';
-import CategoryDistributionChart from '@/components/dashboard/CategoryDistributionChart';
+import IncomeExpenseChart, { type IncomeExpenseData } from '@/components/dashboard/IncomeExpenseChart';
+import CategoryDistributionChart, { type CategoryAmount } from '@/components/dashboard/CategoryDistributionChart';
 import LatestTransactionsWidget from '@/components/dashboard/LatestTransactionsWidget';
 import AppShell from '@/components/layout/AppShell';
-
-interface DashboardSummary {
-  totalBalance: number;
-  monthlyIncome: number;
-  monthlyExpenses: number;
-  pendingTransactions: number;
-  paymentMethodsCount: number;
-  upcomingBills: number;
-}
+import type { DashboardSummary } from '@/lib/finance/dashboard';
 
 export default function DashboardPage() {
   const { data: session } = useSession();
   const [summary, setSummary] = useState<DashboardSummary | null>(null);
+  const [incomeExpense, setIncomeExpense] = useState<IncomeExpenseData[]>([]);
+  const [categories, setCategories] = useState<CategoryAmount[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -31,7 +25,9 @@ export default function DashboardPage() {
         const response = await fetch('/api/dashboard/summary');
         if (!response.ok) throw new Error('Não foi possível carregar o resumo financeiro');
         const data = await response.json();
-        setSummary(data);
+        setSummary(data.summary);
+        setIncomeExpense(data.incomeExpense);
+        setCategories(data.categories);
         setError(null);
       } catch (err: any) {
         setError(err.message);
@@ -245,10 +241,10 @@ export default function DashboardPage() {
         </h2>
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <div className="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-xs">
-            <IncomeExpenseChart />
+            <IncomeExpenseChart data={incomeExpense} />
           </div>
           <div className="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-xs">
-            <CategoryDistributionChart />
+            <CategoryDistributionChart data={categories} />
           </div>
         </div>
       </div>

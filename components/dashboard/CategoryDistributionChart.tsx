@@ -3,20 +3,18 @@
 import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer } from 'recharts';
 import { formatCurrency } from '@/lib/validation';
 
+export interface CategoryAmount {
+  category: string;
+  amount: number;
+}
+
 interface CategoryData {
   name: string;
   value: number;
   color: string;
 }
 
-const sampleData: CategoryData[] = [
-  { name: 'Alimentação', value: 150000, color: '#10b981' },
-  { name: 'Transporte', value: 120000, color: '#0ea5e9' },
-  { name: 'Moradia', value: 200000, color: '#6366f1' },
-  { name: 'Saúde', value: 80000, color: '#f43f5e' },
-  { name: 'Lazer', value: 70000, color: '#f59e0b' },
-  { name: 'Outros', value: 60000, color: '#64748b' },
-];
+const COLORS = ['#10b981', '#0ea5e9', '#6366f1', '#f43f5e', '#f59e0b', '#64748b'];
 
 interface CustomTooltipProps {
   active?: boolean;
@@ -38,8 +36,13 @@ const CustomTooltip = ({ active, payload }: CustomTooltipProps) => {
   return null;
 };
 
-export default function CategoryDistributionChart() {
-  const total = sampleData.reduce((sum, item) => sum + item.value, 0);
+export default function CategoryDistributionChart({ data }: { data: CategoryAmount[] }) {
+  const chartData: CategoryData[] = data.map((item, index) => ({
+    name: item.category,
+    value: item.amount,
+    color: COLORS[index % COLORS.length],
+  }));
+  const total = chartData.reduce((sum, item) => sum + item.value, 0);
 
   return (
     <div className="bg-white dark:bg-slate-900 p-6 sm:p-7 rounded-3xl border border-slate-200/80 dark:border-slate-800 shadow-xs">
@@ -52,58 +55,66 @@ export default function CategoryDistributionChart() {
         </p>
       </div>
 
-      <div className="h-56 w-full relative">
-        <ResponsiveContainer width="100%" height="100%">
-          <PieChart>
-            <Pie
-              data={sampleData}
-              cx="50%"
-              cy="50%"
-              innerRadius={55}
-              outerRadius={80}
-              paddingAngle={4}
-              dataKey="value"
-            >
-              {sampleData.map((entry, index) => (
-                <Cell key={`cell-${index}`} fill={entry.color} stroke="none" />
-              ))}
-            </Pie>
-            <Tooltip content={<CustomTooltip />} />
-          </PieChart>
-        </ResponsiveContainer>
-        {/* Center label */}
-        <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-          <span className="text-[10px] uppercase font-semibold text-slate-400 dark:text-slate-500">
-            Total
-          </span>
-          <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
-            {formatCurrency(total)}
-          </span>
+      {total === 0 ? (
+        <div className="h-56 w-full flex items-center justify-center text-sm text-slate-400 dark:text-slate-500">
+          Sem dados neste período
         </div>
-      </div>
-
-      {/* Categories Grid */}
-      <div className="mt-4 grid grid-cols-2 gap-2 text-xs">
-        {sampleData.map((item) => (
-          <div
-            key={item.name}
-            className="flex items-center justify-between p-2 rounded-xl bg-slate-50/70 dark:bg-slate-950/40 border border-slate-100 dark:border-slate-800/60"
-          >
-            <div className="flex items-center gap-1.5 truncate">
-              <span
-                className="w-2 h-2 rounded-full flex-shrink-0"
-                style={{ backgroundColor: item.color }}
-              />
-              <span className="text-slate-600 dark:text-slate-400 truncate">
-                {item.name}
+      ) : (
+        <>
+          <div className="h-56 w-full relative">
+            <ResponsiveContainer width="100%" height="100%">
+              <PieChart>
+                <Pie
+                  data={chartData}
+                  cx="50%"
+                  cy="50%"
+                  innerRadius={55}
+                  outerRadius={80}
+                  paddingAngle={4}
+                  dataKey="value"
+                >
+                  {chartData.map((entry, index) => (
+                    <Cell key={`cell-${index}`} fill={entry.color} stroke="none" />
+                  ))}
+                </Pie>
+                <Tooltip content={<CustomTooltip />} />
+              </PieChart>
+            </ResponsiveContainer>
+            {/* Center label */}
+            <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+              <span className="text-[10px] uppercase font-semibold text-slate-400 dark:text-slate-500">
+                Total
+              </span>
+              <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
+                {formatCurrency(total)}
               </span>
             </div>
-            <span className="font-semibold text-slate-900 dark:text-white flex-shrink-0 pl-1">
-              {Math.round((item.value / total) * 100)}%
-            </span>
           </div>
-        ))}
-      </div>
+
+          {/* Categories Grid */}
+          <div className="mt-4 grid grid-cols-2 gap-2 text-xs">
+            {chartData.map((item) => (
+              <div
+                key={item.name}
+                className="flex items-center justify-between p-2 rounded-xl bg-slate-50/70 dark:bg-slate-950/40 border border-slate-100 dark:border-slate-800/60"
+              >
+                <div className="flex items-center gap-1.5 truncate">
+                  <span
+                    className="w-2 h-2 rounded-full flex-shrink-0"
+                    style={{ backgroundColor: item.color }}
+                  />
+                  <span className="text-slate-600 dark:text-slate-400 truncate">
+                    {item.name}
+                  </span>
+                </div>
+                <span className="font-semibold text-slate-900 dark:text-white flex-shrink-0 pl-1">
+                  {Math.round((item.value / total) * 100)}%
+                </span>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
     </div>
   );
 }

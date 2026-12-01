@@ -3,20 +3,11 @@
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { formatCurrency } from '@/lib/validation';
 
-interface IncomeExpenseData {
+export interface IncomeExpenseData {
   month: string;
   income: number;
   expenses: number;
 }
-
-const sampleData: IncomeExpenseData[] = [
-  { month: 'Jan', income: 450000, expenses: 320000 },
-  { month: 'Fev', income: 480000, expenses: 350000 },
-  { month: 'Mar', income: 520000, expenses: 380000 },
-  { month: 'Abr', income: 470000, expenses: 330000 },
-  { month: 'Mai', income: 500000, expenses: 370000 },
-  { month: 'Jun', income: 530000, expenses: 400000 },
-];
 
 interface CustomTooltipProps {
   active?: boolean;
@@ -45,7 +36,9 @@ const CustomTooltip = ({ active, payload, label }: CustomTooltipProps) => {
   return null;
 };
 
-export default function IncomeExpenseChart() {
+export default function IncomeExpenseChart({ data }: { data: IncomeExpenseData[] }) {
+  const hasData = data.some((m) => m.income > 0 || m.expenses > 0);
+
   return (
     <div className="bg-white dark:bg-slate-900 p-6 sm:p-7 rounded-3xl border border-slate-200/80 dark:border-slate-800 shadow-xs">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-6">
@@ -71,42 +64,48 @@ export default function IncomeExpenseChart() {
       </div>
 
       <div className="h-64 w-full">
-        <ResponsiveContainer width="100%" height="100%">
-          <BarChart
-            data={sampleData}
-            margin={{ top: 10, right: 10, left: -15, bottom: 0 }}
-            barGap={6}
-          >
-            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="currentColor" className="text-slate-100 dark:text-slate-800/60" />
-            <XAxis
-              dataKey="month"
-              axisLine={false}
-              tickLine={false}
-              tick={{ fill: 'currentColor', fontSize: 12 }}
-              className="text-slate-400 dark:text-slate-500"
-            />
-            <YAxis
-              axisLine={false}
-              tickLine={false}
-              tick={{ fill: 'currentColor', fontSize: 11 }}
-              tickFormatter={(value) => `${(value / 100000).toFixed(0)}k`}
-              className="text-slate-400 dark:text-slate-500"
-            />
-            <Tooltip content={<CustomTooltip />} />
-            <Bar
-              dataKey="income"
-              fill="#10b981"
-              radius={[6, 6, 0, 0]}
-              maxBarSize={32}
-            />
-            <Bar
-              dataKey="expenses"
-              fill="#f43f5e"
-              radius={[6, 6, 0, 0]}
-              maxBarSize={32}
-            />
-          </BarChart>
-        </ResponsiveContainer>
+        {!hasData ? (
+          <div className="h-full flex items-center justify-center text-sm text-slate-400 dark:text-slate-500">
+            Sem dados neste período
+          </div>
+        ) : (
+          <ResponsiveContainer width="100%" height="100%">
+            <BarChart
+              data={data}
+              margin={{ top: 10, right: 10, left: -15, bottom: 0 }}
+              barGap={6}
+            >
+              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="currentColor" className="text-slate-100 dark:text-slate-800/60" />
+              <XAxis
+                dataKey="month"
+                axisLine={false}
+                tickLine={false}
+                tick={{ fill: 'currentColor', fontSize: 12 }}
+                className="text-slate-400 dark:text-slate-500"
+              />
+              <YAxis
+                axisLine={false}
+                tickLine={false}
+                tick={{ fill: 'currentColor', fontSize: 11 }}
+                tickFormatter={(value) => `${(value / 100000).toFixed(0)}k`}
+                className="text-slate-400 dark:text-slate-500"
+              />
+              <Tooltip content={<CustomTooltip />} />
+              <Bar
+                dataKey="income"
+                fill="#10b981"
+                radius={[6, 6, 0, 0]}
+                maxBarSize={32}
+              />
+              <Bar
+                dataKey="expenses"
+                fill="#f43f5e"
+                radius={[6, 6, 0, 0]}
+                maxBarSize={32}
+              />
+            </BarChart>
+          </ResponsiveContainer>
+        )}
       </div>
     </div>
   );
