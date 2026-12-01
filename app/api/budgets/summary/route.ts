@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/db';
 import { route } from '@/lib/api/route';
+import { budgetProgress } from '@/lib/finance/budgets';
 
 export const GET = route(async (request, { userId }) => {
   const { searchParams } = new URL(request.url);
@@ -21,8 +22,7 @@ export const GET = route(async (request, { userId }) => {
     orderBy: { category: 'asc' },
   });
 
-  const categorySpending = await prisma.transaction.groupBy({
-    by: ['category'],
+  const expenses = await prisma.transaction.findMany({
     where: {
       userId,
       date: {
@@ -32,27 +32,10 @@ export const GET = route(async (request, { userId }) => {
       type: 'EXPENSE',
       status: 'PAID',
     },
-    _sum: {
-      amount: true,
-    },
+    select: { category: true, amount: true },
   });
 
-  const spendingMap = new Map<string, number>();
-  for (const item of categorySpending) {
-    spendingMap.set(item.category, Math.abs(item._sum.amount ?? 0));
-  }
-
-  const budgetsWithSpending = budgets.map((budget) => {
-    const spent = spendingMap.get(budget.category) ?? 0;
-    const remaining = budget.limit - spent;
-    const progress = budget.limit > 0 ? Math.min(100, Math.round((spent / budget.limit) * 100)) : 0;
-    return {
-      ...budget,
-      spent,
-      remaining,
-      progress,
-    };
-  });
+  const budgetsWithSpending = budgetProgress(budgets, expenses);
 
   const totalLimit = budgets.reduce((sum: number, b) => sum + b.limit, 0);
   const totalSpent = budgetsWithSpending.reduce((sum: number, b) => sum + b.spent, 0);

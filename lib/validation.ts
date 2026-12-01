@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { normalizeCategory } from '@/lib/finance/categories';
 
 export function validateEmail(email: string): boolean {
   const re = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -23,7 +24,7 @@ export const transactionSchema = z.object({
   description: z.string().min(1, 'Descrição é obrigatória'),
   amount: z.number().int().positive('Valor deve ser positivo'),
   date: z.string().datetime('Data inválida'),
-  category: z.string().min(1, 'Categoria é obrigatória'),
+  category: z.string().trim().min(1, 'Categoria é obrigatória').transform(normalizeCategory),
   type: z.enum(['INCOME', 'EXPENSE']),
   paymentMethodId: z.string().optional(),
   status: z.enum(['PAID', 'PENDING']).default('PAID'),
@@ -43,7 +44,7 @@ export const paymentMethodSchema = z.object({
 export const updatePaymentMethodSchema = paymentMethodSchema.partial();
 
 export const budgetSchema = z.object({
-  category: z.string().min(1, 'Categoria é obrigatória'),
+  category: z.string().trim().min(1, 'Categoria é obrigatória').transform(normalizeCategory),
   limit: z.number().int().positive('Limite deve ser positivo'),
   month: z.string().datetime('Mês inválida'),
 });
