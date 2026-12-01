@@ -1,0 +1,4 @@
+Data,Descrição,Valor,Categoria,Tipo,Status,MétodoPagamento
+01/11/2026,Almoço,35.50,alimentação,EXPENSE,PAID,pix do a
+2026-11-05,Salário,2500.00,Renda,INCOME,PAID,
+15/11/2026,"Mercado, semana",-180.75,  mercado ,INCOME,PENDING,Cartão Inexistente

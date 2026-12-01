@@ -5,8 +5,7 @@ import AppShell from '@/components/layout/AppShell';
 import { formatCurrency, formatDatePtBR } from '@/lib/validation';
 
 interface CSVPreviewRow {
-  _row: number;
-  _raw: any;
+  row: number;
   description: string;
   amount: number;
   date: string;
@@ -16,19 +15,19 @@ interface CSVPreviewRow {
   paymentMethodId: string | null;
 }
 
+interface RowMessage {
+  row: number;
+  message: string;
+}
+
 interface CSVImportResult {
   preview?: boolean;
   totalRows: number;
   validRows: number;
   invalidRows: number;
-  headers: string[];
-  sampleRow: any;
-  validatedRows: CSVPreviewRow[];
-  errors: Array<{
-    row: number;
-    errors: string[];
-    raw: any;
-  }>;
+  rows: CSVPreviewRow[];
+  errors: RowMessage[];
+  warnings: RowMessage[];
 }
 
 export default function ImportPage() {
@@ -80,7 +79,7 @@ export default function ImportPage() {
   };
 
   const handleImport = async () => {
-    if (!file || !preview?.validatedRows.length) return;
+    if (!file || !preview?.validRows || preview.invalidRows > 0) return;
 
     try {
       setImporting(true);
@@ -235,7 +234,7 @@ export default function ImportPage() {
 
           <button
             onClick={handleImport}
-            disabled={!preview || importing || preview.validRows === 0}
+            disabled={!preview || importing || preview.validRows === 0 || preview.invalidRows > 0}
             className="px-5 py-2.5 rounded-xl text-xs font-semibold bg-emerald-500 hover:bg-emerald-400 text-slate-950 shadow-sm shadow-emerald-500/20 disabled:opacity-40 disabled:cursor-not-allowed transition-all"
           >
             {importing
@@ -308,9 +307,9 @@ export default function ImportPage() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-slate-700 dark:text-slate-300">
-                    {preview.validatedRows.slice(0, 10).map((row, idx) => (
-                      <tr key={idx} className="hover:bg-slate-50/60 dark:hover:bg-slate-800/40 transition-colors">
-                        <td className="py-3.5 px-5 font-mono text-xs text-slate-400">{row._row}</td>
+                    {preview.rows.map((row) => (
+                      <tr key={row.row} className="hover:bg-slate-50/60 dark:hover:bg-slate-800/40 transition-colors">
+                        <td className="py-3.5 px-5 font-mono text-xs text-slate-400">{row.row}</td>
                         <td className="py-3.5 px-5 font-medium">{formatDatePtBR(row.date)}</td>
                         <td className="py-3.5 px-5 font-medium text-slate-900 dark:text-white max-w-xs truncate">
                           {row.description}
@@ -355,23 +354,55 @@ export default function ImportPage() {
                 Inconsistências encontradas ({preview.invalidRows})
               </h3>
               <p className="text-xs text-slate-500 dark:text-slate-400 mb-4">
-                As linhas abaixo não puderam ser validadas. Você ainda pode importar as linhas válidas ou corrigir o CSV e tentar novamente.
+                A importação é tudo ou nada: corrija as linhas abaixo no CSV e valide de novo.
               </p>
 
               <div className="space-y-3">
-                {preview.errors.slice(0, 5).map((err, idx) => (
+                {preview.errors.slice(0, 10).map((err, idx) => (
                   <div
                     key={idx}
                     className="p-3.5 rounded-xl bg-rose-50/50 dark:bg-rose-950/30 border border-rose-200/60 dark:border-rose-900/40 text-xs"
                   >
                     <p className="font-semibold text-rose-800 dark:text-rose-300">
-                      Linha {err.row}: {err.errors.join(' • ')}
+                      Linha {err.row}: {err.message}
                     </p>
-                    <pre className="mt-1 text-slate-500 dark:text-slate-400 overflow-x-auto text-[11px]">
-                      {JSON.stringify(err.raw)}
-                    </pre>
                   </div>
                 ))}
+                {preview.errors.length > 10 && (
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                    E mais {preview.errors.length - 10} problema(s).
+                  </p>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* Warnings (não impedem a importação) */}
+          {preview.warnings.length > 0 && (
+            <div className="bg-white dark:bg-slate-900 rounded-3xl border border-amber-200 dark:border-amber-900/60 p-6 shadow-xs">
+              <h3 className="font-bold text-base text-amber-700 dark:text-amber-400 mb-2">
+                Avisos ({preview.warnings.length})
+              </h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mb-4">
+                Estas linhas serão importadas, mas confira os detalhes abaixo.
+              </p>
+
+              <div className="space-y-3">
+                {preview.warnings.slice(0, 10).map((warning, idx) => (
+                  <div
+                    key={idx}
+                    className="p-3.5 rounded-xl bg-amber-50/50 dark:bg-amber-950/30 border border-amber-200/60 dark:border-amber-900/40 text-xs"
+                  >
+                    <p className="font-semibold text-amber-800 dark:text-amber-300">
+                      Linha {warning.row}: {warning.message}
+                    </p>
+                  </div>
+                ))}
+                {preview.warnings.length > 10 && (
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                    E mais {preview.warnings.length - 10} aviso(s).
+                  </p>
+                )}
               </div>
             </div>
           )}

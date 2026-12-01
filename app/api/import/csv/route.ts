@@ -1,193 +1,60 @@
 import { NextResponse } from 'next/server';
-import { route } from '@/lib/api/route';
-import { parse as parseCsv } from 'papaparse';
-import { transactionSchema } from '@/lib/validation';
+import { badRequest, route } from '@/lib/api/route';
+import { prisma } from '@/lib/db';
+import { parseTransactionsCsv } from '@/lib/finance/csv';
 
+/**
+ * POST /api/import/csv (multipart, campo `file`).
+ * `?preview=true` só valida (nunca grava); sem ele, grava tudo numa transação
+ * ou nada, se houver qualquer erro.
+ */
 export const POST = route(async (request, { userId }) => {
-  const { searchParams } = new URL(request.url);
-  const preview = searchParams.get('preview') === 'true';
-  
+  const preview = new URL(request.url).searchParams.get('preview') === 'true';
+
   const formData = await request.formData();
-  const file = formData.get('file') as File;
-  
-  if (!file) {
-    return NextResponse.json(
-      { error: 'No file uploaded' },
-      { status: 400 }
-    );
-  }
-  
-  if (!file.name.toLowerCase().endsWith('.csv')) {
-    return NextResponse.json(
-      { error: 'File must be a CSV' },
-      { status: 400 }
-    );
-  }
-  
-  const text = await file.text();
-  
-  const parseResult = parseCsv(text, {
-    header: true,
-    skipEmptyLines: true,
-    transform: (value: string) => value.trim(),
+  const file = formData.get('file');
+  if (!file || typeof file === 'string') throw badRequest('Nenhum arquivo enviado');
+  if (!file.name.toLowerCase().endsWith('.csv')) throw badRequest('O arquivo precisa ser um CSV');
+
+  const methods = await prisma.paymentMethod.findMany({
+    where: { userId },
+    select: { id: true, name: true, createdAt: true },
   });
-  
-  if (parseResult.errors.length > 0) {
-    return NextResponse.json(
-      { error: 'CSV parsing failed', details: parseResult.errors },
-      { status: 400 }
-    );
+  const { rows, errors, warnings } = parseTransactionsCsv(await file.text(), methods);
+
+  if (rows.length === 0 && errors.length === 0) {
+    throw badRequest('O CSV está vazio ou não tem linhas válidas');
   }
-  
-  const rows = parseResult.data as Record<string, string>[];
-  
-  if (rows.length === 0) {
-    return NextResponse.json(
-      { error: 'CSV file is empty or has no valid rows' },
-      { status: 400 }
-    );
-  }
-  
-  const headers = Object.keys(rows[0] || {});
-  
-  const validatedRows = [];
-  const errors = [];
-  
-  for (let i = 0; i < rows.length; i++) {
-    const rawRow = rows[i];
-    const rowNumber = i + 2;
-    
-    try {
-      const mappedRow = {
-        description: rawRow['Descrição'] || rawRow['Description'] || rawRow['descricao'] || rawRow['description'] || '',
-        amount: parseAmount(rawRow['Valor'] || rawRow['Amount'] || rawRow['valor'] || rawRow['amount'] || '0'),
-        date: parseDate(rawRow['Data'] || rawRow['Date'] || rawRow['data'] || rawRow['date'] || ''),
-        category: rawRow['Categoria'] || rawRow['Category'] || rawRow['categoria'] || rawRow['category'] || 'Outros',
-        type: parseType(rawRow['Tipo'] || rawRow['Type'] || rawRow['tipo'] || rawRow['type'] || ''),
-        status: parseStatus(rawRow['Status'] || rawRow['status'] || ''),
-        paymentMethodId: rawRow['MétodoPagamento'] || rawRow['PaymentMethod'] || rawRow['paymentMethod'] || null,
-      };
-      
-      const validated = transactionSchema.safeParse({
-        ...mappedRow,
-        userId,
-      });
-      
-      if (validated.success) {
-        validatedRows.push({
-          ...validated.data,
-          _row: rowNumber,
-          _raw: rawRow,
-        });
-      } else {
-        errors.push({
-          row: rowNumber,
-          errors: validated.error.issues.map((e) => `${e.path.join('.')}: ${e.message}`),
-          raw: rawRow,
-        });
-      }
-    } catch (err) {
-      errors.push({
-        row: rowNumber,
-        errors: [err instanceof Error ? err.message : String(err)],
-        raw: rawRow,
-      });
-    }
-  }
-  
+
+  const invalidRows = new Set(errors.map((e) => e.row)).size;
+
   if (preview) {
     return NextResponse.json({
       preview: true,
-      totalRows: rows.length,
-      validRows: validatedRows.length,
-      invalidRows: errors.length,
-      headers,
-      sampleRow: rows[0],
-      validatedRows: validatedRows.slice(0, 10),
-      errors: errors.slice(0, 10),
+      totalRows: rows.length + invalidRows,
+      validRows: rows.length,
+      invalidRows,
+      rows: rows.slice(0, 10),
+      errors,
+      warnings,
     });
   }
-  
+
   if (errors.length > 0) {
-    return NextResponse.json({
-      error: 'CSV contains validation errors',
-      totalRows: rows.length,
-      validRows: validatedRows.length,
-      invalidRows: errors.length,
-      errors: errors.slice(0, 20),
-    }, { status: 400 });
+    return NextResponse.json(
+      { error: 'O CSV tem erros; nenhuma transação foi importada', errors, warnings },
+      { status: 400 },
+    );
   }
-  
-  // TODO: Actually import transactions
+
+  const [{ count }] = await prisma.$transaction([
+    prisma.transaction.createMany({
+      data: rows.map(({ row: _row, ...data }) => ({ ...data, userId })),
+    }),
+  ]);
+
   return NextResponse.json({
-    success: true,
-    importedCount: validatedRows.length,
-    message: `${validatedRows.length} transações importadas com sucesso.`,
-    preview: false,
+    importedCount: count,
+    message: `${count} transações importadas com sucesso.`,
   });
 });
-
-function parseAmount(value: string): number {
-  const cleaned = value.replace(/[^0-9,-]/g, '').replace(',', '.');
-  const floatValue = parseFloat(cleaned);
-  if (isNaN(floatValue)) return 0;
-  
-  const cents = Math.round(floatValue * 100);
-  
-  const lowerValue = value.toLowerCase();
-  if (lowerValue.includes('-') || lowerValue.includes('debit') || lowerValue.includes('débito')) {
-    return Math.abs(cents) * -1;
-  }
-  
-  return Math.abs(cents);
-}
-
-function parseDate(value: string): string {
-  const formats = [
-    'dd/MM/yyyy',
-    'dd-MM-yyyy',
-    'yyyy-MM-dd',
-    'MM/dd/yyyy',
-    'MM-dd-yyyy',
-  ];
-  
-  for (const format of formats) {
-    try {
-      if (format === 'dd/MM/yyyy' && value.includes('/')) {
-        const [day, month, year] = value.split('/').map(Number);
-        const date = new Date(year, month - 1, day);
-        if (!isNaN(date.getTime())) return date.toISOString();
-      }
-      if (format === 'dd-MM-yyyy' && value.includes('-')) {
-        const [day, month, year] = value.split('-').map(Number);
-        const date = new Date(year, month - 1, day);
-        if (!isNaN(date.getTime())) return date.toISOString();
-      }
-      if (format === 'yyyy-MM-dd' && value.includes('-')) {
-        const [year, month, day] = value.split('-').map(Number);
-        const date = new Date(year, month - 1, day);
-        if (!isNaN(date.getTime())) return date.toISOString();
-      }
-    } catch (err) {
-      continue;
-    }
-  }
-  
-  return new Date().toISOString();
-}
-
-function parseType(value: string): 'INCOME' | 'EXPENSE' {
-  const lower = value.toLowerCase();
-  if (lower.includes('income') || lower.includes('receita') || lower.includes('entrada') || lower.includes('+')) {
-    return 'INCOME';
-  }
-  return 'EXPENSE';
-}
-
-function parseStatus(value: string): 'PAID' | 'PENDING' {
-  const lower = value.toLowerCase();
-  if (lower.includes('paid') || lower.includes('pago') || lower.includes('liquidado')) {
-    return 'PAID';
-  }
-  return 'PENDING';
-}
