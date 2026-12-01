@@ -71,6 +71,21 @@ describe('importação de CSV', () => {
     expect(await prisma.transaction.count({ where: { userId: a.id } })).toBe(3);
   });
 
+  it('CSV do Excel PT-BR em Windows-1252 (padrão do "CSV separado por vírgulas") é importado com acentos', async () => {
+    const { a } = await seed();
+    actAs(a.id);
+    const res = await importCsv.POST(csvRequest('excel-ptbr-cp1252.csv'), noParams);
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({ importedCount: 3 });
+
+    const txA = await prisma.transaction.findMany({ where: { userId: a.id }, orderBy: { date: 'asc' } });
+    expect(txA.map((t) => [t.description, t.amount, t.type, t.category, t.status])).toEqual([
+      ['Pão de açúcar', 8730, 'EXPENSE', 'Alimentação', 'PAID'],
+      ['Salário', 320000, 'INCOME', 'Renda', 'PAID'],
+      ['Farmácia São João', 4590, 'EXPENSE', 'Saúde', 'PENDING'],
+    ]);
+  });
+
   it('fixture com uma linha inválida → 400 e zero gravadas', async () => {
     const { a } = await seed();
     actAs(a.id);
