@@ -29,11 +29,11 @@ Next.js 16 (App Router), TypeScript, Tailwind CSS, NextAuth 4 (credenciais, JWT)
 
 ## Rodando localmente
 
-Precisa de Node.js 20+ e Docker. O Postgres roda em Docker na porta **5433** (para não colidir com um Postgres local na 5432), com dois bancos: `finflow_dev` e `finflow_test`.
+Precisa de Node.js 24 e Docker. O Postgres roda em Docker na porta **5433** (para não colidir com um Postgres local na 5432), com dois bancos: `finflow_dev` e `finflow_test`.
 
 ```bash
 npm install
-cp .env.example .env.local      # DATABASE_URL aponta para finflow_dev; ajuste NEXTAUTH_SECRET
+cp .env.example .env            # DATABASE_URL aponta para finflow_dev; ajuste NEXTAUTH_SECRET
 npm run db:up                   # sobe o Postgres
 npx prisma migrate deploy       # aplica as migrações no finflow_dev
 npm run dev                     # http://localhost:3000
