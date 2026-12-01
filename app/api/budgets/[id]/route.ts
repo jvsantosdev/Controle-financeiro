@@ -2,6 +2,8 @@ import { NextResponse } from 'next/server';
 import { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/db';
 import { notFound, route } from '@/lib/api/route';
+import { assertNoDuplicateBudget, monthParamOrBadRequest } from '@/lib/api/budgets';
+import { budgetMonthDate } from '@/lib/finance/dates';
 import { updateBudgetSchema } from '@/lib/validation';
 
 interface Context {
@@ -21,13 +23,18 @@ export const GET = route<Context>(async (_request, { params, userId }) => {
 
 export const PUT = route<Context>(async (request, { params, userId }) => {
   const { id } = await params;
-  await findOwnBudget(id, userId);
+  const current = await findOwnBudget(id, userId);
   const data = updateBudgetSchema.parse(await request.json());
 
   const updatedData: Prisma.BudgetUpdateInput = {};
   if (data.category !== undefined) updatedData.category = data.category;
   if (data.limit !== undefined) updatedData.limit = data.limit;
-  if (data.month !== undefined) updatedData.month = new Date(data.month);
+  if (data.month !== undefined) updatedData.month = budgetMonthDate(monthParamOrBadRequest(data.month));
+
+  if (data.category !== undefined || data.month !== undefined) {
+    const ref = monthParamOrBadRequest(data.month ?? current.month.toISOString());
+    await assertNoDuplicateBudget(userId, data.category ?? current.category, ref, id);
+  }
 
   const budget = await prisma.budget.update({
     where: { id },

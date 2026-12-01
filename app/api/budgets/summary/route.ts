@@ -1,34 +1,24 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/db';
 import { route } from '@/lib/api/route';
+import { monthParamOrBadRequest } from '@/lib/api/budgets';
 import { budgetProgress } from '@/lib/finance/budgets';
+import { budgetMonthDate, budgetMonthRange, monthRangeSP } from '@/lib/finance/dates';
 
 export const GET = route(async (request, { userId }) => {
-  const { searchParams } = new URL(request.url);
-  const monthParam = searchParams.get('month') || new Date().toISOString();
-  const month = new Date(monthParam);
-
-  const startOfMonth = new Date(month.getFullYear(), month.getMonth(), 1);
-  const endOfMonth = new Date(month.getFullYear(), month.getMonth() + 1, 0, 23, 59, 59, 999);
+  const ref = monthParamOrBadRequest(new URL(request.url).searchParams.get('month'));
+  // Mesma janela do dashboard: o mês em Brasília.
+  const { start, end } = monthRangeSP(ref);
 
   const budgets = await prisma.budget.findMany({
-    where: {
-      userId,
-      month: {
-        gte: startOfMonth,
-        lte: endOfMonth,
-      },
-    },
+    where: { userId, month: budgetMonthRange(ref) },
     orderBy: { category: 'asc' },
   });
 
   const expenses = await prisma.transaction.findMany({
     where: {
       userId,
-      date: {
-        gte: startOfMonth,
-        lte: endOfMonth,
-      },
+      date: { gte: start, lt: end },
       type: 'EXPENSE',
       status: 'PAID',
     },
@@ -42,7 +32,7 @@ export const GET = route(async (request, { userId }) => {
   const overallProgress = totalLimit > 0 ? Math.min(100, Math.round((totalSpent / totalLimit) * 100)) : 0;
 
   return NextResponse.json({
-    month: month.toISOString(),
+    month: budgetMonthDate(ref).toISOString(),
     budgets: budgetsWithSpending,
     summary: {
       totalLimit,

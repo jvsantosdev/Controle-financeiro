@@ -5,6 +5,7 @@ import BudgetCard from '@/components/budgets/BudgetCard';
 import BudgetForm from '@/components/budgets/BudgetForm';
 import { formatCurrency } from '@/lib/validation';
 import AppShell from '@/components/layout/AppShell';
+import { todayInputSP } from '@/lib/finance/dates';
 
 interface Budget {
   id: string;
@@ -36,7 +37,7 @@ export default function BudgetsPage() {
   const [selectedMonth, setSelectedMonth] = useState('');
 
   useEffect(() => {
-    setSelectedMonth(new Date().toISOString().split('T')[0].substring(0, 7));
+    setSelectedMonth(todayInputSP().substring(0, 7));
   }, []);
 
   useEffect(() => {

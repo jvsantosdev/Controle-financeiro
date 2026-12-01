@@ -7,6 +7,7 @@ import { jsonRequest } from '../request';
 import * as transactions from '@/app/api/transactions/route';
 import * as budgets from '@/app/api/budgets/route';
 import * as summary from '@/app/api/budgets/summary/route';
+import * as budgetById from '@/app/api/budgets/[id]/route';
 
 const noParams = { params: Promise.resolve({}) };
 
@@ -67,5 +68,63 @@ describe('categorias consistentes', () => {
     const body = await res.json();
     expect(body.budgets[0].spent).toBe(15000);
     expect(body.summary.totalSpent).toBe(15000);
+  });
+});
+
+describe('orçamento duplicado no mês', () => {
+  beforeEach(resetDb);
+
+  const post = (category: string, month = '2026-11-01T00:00:00.000Z') =>
+    budgets.POST(jsonRequest('POST', '/api/budgets', { category, limit: 50000, month }), noParams);
+
+  it('recusa categoria equivalente (acento e caixa) no mesmo mês com 409', async () => {
+    const u = await createUser();
+    actAs(u.id);
+    expect((await post('Alimentação')).status).toBe(201);
+
+    const res = await post('alimentacao', '2026-11-20T12:00:00.000Z');
+    expect(res.status).toBe(409);
+    expect((await res.json()).error).toBe('Já existe um orçamento para esta categoria neste mês');
+    expect(await prisma.budget.count({ where: { userId: u.id } })).toBe(1);
+  });
+
+  it('linha antiga não normalizada ("mercado") também bloqueia "Mercado"', async () => {
+    const u = await createUser();
+    await prisma.budget.create({
+      data: { userId: u.id, category: 'mercado', limit: 1000, month: new Date('2026-11-01T00:00:00Z') },
+    });
+    actAs(u.id);
+    expect((await post('Mercado')).status).toBe(409);
+  });
+
+  it('permite a mesma categoria em outro mês ou para outro usuário', async () => {
+    const a = await createUser();
+    const b = await createUser();
+    actAs(a.id);
+    expect((await post('Alimentação')).status).toBe(201);
+    expect((await post('Alimentação', '2026-12-01T00:00:00.000Z')).status).toBe(201);
+    actAs(b.id);
+    expect((await post('Alimentação')).status).toBe(201);
+  });
+
+  it('PUT que muda a categoria para uma equivalente já existente no mês devolve 409', async () => {
+    const u = await createUser();
+    actAs(u.id);
+    await post('Alimentação');
+    const other = await (await post('Lazer')).json();
+
+    const res = await budgetById.PUT(
+      jsonRequest('PUT', `/api/budgets/${other.id}`, { category: 'ALIMENTACAO' }),
+      { params: Promise.resolve({ id: other.id }) },
+    );
+    expect(res.status).toBe(409);
+    expect((await prisma.budget.findUnique({ where: { id: other.id } }))!.category).toBe('Lazer');
+
+    // Editar o próprio orçamento sem mudar de categoria continua permitido.
+    const self = await budgetById.PUT(
+      jsonRequest('PUT', `/api/budgets/${other.id}`, { category: 'lazer', limit: 70000 }),
+      { params: Promise.resolve({ id: other.id }) },
+    );
+    expect(self.status).toBe(200);
   });
 });

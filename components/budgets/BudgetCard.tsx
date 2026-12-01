@@ -40,7 +40,7 @@ export default function BudgetCard({ budget, onEdit, onDelete }: BudgetCardProps
             {budget.category}
           </span>
           <p className="text-xs text-slate-400 dark:text-slate-500">
-            {new Date(budget.month).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' })}
+            {new Date(budget.month).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric', timeZone: 'UTC' })}
           </p>
         </div>
 

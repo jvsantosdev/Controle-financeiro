@@ -71,3 +71,49 @@ export function lastMonthsSP(
   }
   return months;
 }
+
+/**
+ * Datas só-dia (formulários e CSV) são gravadas ao meio-dia UTC: o mesmo dia do calendário
+ * em Brasília (09:00) e em UTC. Assim o dia exibido e o mês do dashboard batem com o digitado.
+ */
+export function dateInputToISO(value: string): string {
+  return `${value}T12:00:00.000Z`;
+}
+
+/** Hoje em Brasília no formato de `<input type="date">` ("AAAA-MM-DD"). */
+export function todayInputSP(now: Date = new Date()): string {
+  const { year, month, day } = wallClockSP(now);
+  return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+}
+
+/**
+ * Lê o mês de um parâmetro ("AAAA-MM", "AAAA-MM-DD" ou ISO completo), usando só o "AAAA-MM"
+ * escrito, sem conversão de fuso. Sem valor, usa o mês corrente em Brasília. Devolve um instante
+ * de referência dentro do mês (dia 15, meio-dia UTC) para `monthRangeSP`, ou `null` se inválido.
+ */
+export function parseMonthParam(value: string | null | undefined, now: Date = new Date()): Date | null {
+  if (!value) {
+    const { year, month } = wallClockSP(now);
+    return new Date(Date.UTC(year, month - 1, 15, 12));
+  }
+  const match = /^(\d{4})-(\d{2})(?:$|-)/.exec(value);
+  const month = match ? Number(match[2]) : 0;
+  if (!match || month < 1 || month > 12) return null;
+  return new Date(Date.UTC(Number(match[1]), month - 1, 15, 12));
+}
+
+/** Instante gravado no campo `month` de um orçamento: dia 1, meio-dia UTC. */
+export function budgetMonthDate(ref: Date): Date {
+  return new Date(Date.UTC(ref.getUTCFullYear(), ref.getUTCMonth(), 1, 12));
+}
+
+/**
+ * Filtro do campo `month` dos orçamentos: o mês do calendário em UTC. O campo é um rótulo de mês
+ * (não um instante); a janela inclui as linhas antigas gravadas às 00:00 UTC do dia 1.
+ */
+export function budgetMonthRange(ref: Date): { gte: Date; lt: Date } {
+  return {
+    gte: new Date(Date.UTC(ref.getUTCFullYear(), ref.getUTCMonth(), 1)),
+    lt: new Date(Date.UTC(ref.getUTCFullYear(), ref.getUTCMonth() + 1, 1)),
+  };
+}

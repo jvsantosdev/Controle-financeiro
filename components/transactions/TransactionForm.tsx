@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { parseCurrencyToCents, formatCurrency } from '@/lib/validation';
+import { dateInputToISO, todayInputSP } from '@/lib/finance/dates';
 
 interface TransactionFormProps {
   initialData?: {
@@ -50,7 +51,7 @@ export default function TransactionForm({
     if (!formData.date && !initialData?.date) {
       setFormData((prev) => ({
         ...prev,
-        date: new Date().toISOString().split('T')[0],
+        date: todayInputSP(),
       }));
     }
   }, [initialData?.date]);
@@ -99,7 +100,7 @@ export default function TransactionForm({
       const payload = {
         ...formData,
         amount: amountInCents,
-        date: new Date(formData.date).toISOString(),
+        date: dateInputToISO(formData.date),
         ...(formData.paymentMethodId ? { paymentMethodId: formData.paymentMethodId } : {}),
       };
 

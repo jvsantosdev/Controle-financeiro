@@ -60,9 +60,10 @@ export const goalSchema = z.object({
 
 export const updateGoalSchema = goalSchema.partial();
 
+/** Dia gravado (datas só-dia ficam no dia certo em UTC), igual em qualquer fuso do navegador. */
 export function formatDatePtBR(date: Date | string): string {
   const d = typeof date === 'string' ? new Date(date) : date;
-  return d.toLocaleDateString('pt-BR');
+  return d.toLocaleDateString('pt-BR', { timeZone: 'UTC' });
 }
 
 export function parseCurrencyToCents(value: string): number {

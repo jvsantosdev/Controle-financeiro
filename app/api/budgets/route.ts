@@ -1,20 +1,16 @@
 import { NextResponse } from 'next/server';
 import { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/db';
-import { HttpError, route } from '@/lib/api/route';
+import { route } from '@/lib/api/route';
+import { assertNoDuplicateBudget, monthParamOrBadRequest } from '@/lib/api/budgets';
+import { budgetMonthDate, budgetMonthRange } from '@/lib/finance/dates';
 import { budgetSchema } from '@/lib/validation';
 
 export const GET = route(async (request, { userId }) => {
   const month = request.nextUrl.searchParams.get('month');
 
   const where: Prisma.BudgetWhereInput = { userId };
-  if (month) {
-    const monthDate = new Date(month);
-    where.month = {
-      gte: new Date(monthDate.getFullYear(), monthDate.getMonth(), 1),
-      lte: new Date(monthDate.getFullYear(), monthDate.getMonth() + 1, 0),
-    };
-  }
+  if (month) where.month = budgetMonthRange(monthParamOrBadRequest(month));
 
   const budgets = await prisma.budget.findMany({
     where,
@@ -26,27 +22,14 @@ export const GET = route(async (request, { userId }) => {
 
 export const POST = route(async (request, { userId }) => {
   const data = budgetSchema.parse(await request.json());
-  const monthDate = new Date(data.month);
+  const ref = monthParamOrBadRequest(data.month);
 
-  const existingBudget = await prisma.budget.findFirst({
-    where: {
-      userId,
-      category: data.category,
-      month: {
-        gte: new Date(monthDate.getFullYear(), monthDate.getMonth(), 1),
-        lte: new Date(monthDate.getFullYear(), monthDate.getMonth() + 1, 0),
-      },
-    },
-  });
-
-  if (existingBudget) {
-    throw new HttpError(409, 'Já existe um orçamento para esta categoria neste mês');
-  }
+  await assertNoDuplicateBudget(userId, data.category, ref);
 
   const budget = await prisma.budget.create({
     data: {
       ...data,
-      month: monthDate,
+      month: budgetMonthDate(ref),
       userId,
     },
   });

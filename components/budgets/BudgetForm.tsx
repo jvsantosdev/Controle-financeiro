@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { formatCurrency, parseCurrencyToCents } from '@/lib/validation';
+import { todayInputSP } from '@/lib/finance/dates';
 
 interface BudgetFormProps {
   initialData?: {
@@ -34,7 +35,7 @@ export default function BudgetForm({
 
   useEffect(() => {
     if (!month && !initialData?.month) {
-      setMonth(new Date().toISOString().split('T')[0].substring(0, 7) + '-01');
+      setMonth(todayInputSP().substring(0, 7) + '-01');
     }
   }, [initialData?.month]);
 
