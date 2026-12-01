@@ -46,13 +46,10 @@ export const authOptions: NextAuthOptions = {
           where: { email },
         });
 
-        if (!user) {
-          throw new Error('Usuário não encontrado');
-        }
-
-        const passwordMatch = await bcrypt.compare(password, user.password);
-        if (!passwordMatch) {
-          throw new Error('Senha incorreta');
+        // Mesma mensagem para email inexistente e senha errada: não revela se o email existe.
+        const passwordMatch = user ? await bcrypt.compare(password, user.password) : false;
+        if (!user || !passwordMatch) {
+          throw new Error('Email ou senha inválidos');
         }
 
         return {

@@ -1,76 +1,57 @@
-# Financeiro App
+# Finflow — Controle Financeiro
 
-Um gerenciador financeiro pessoal completo desenvolvido com Next.js 15, TypeScript, Prisma e PostgreSQL. O aplicativo permite controle completo de transações, orçamentos, metas de poupança e métodos de pagamento.
+[![CI](https://github.com/jvsantosdev/Controle-financeiro/actions/workflows/ci.yml/badge.svg)](https://github.com/jvsantosdev/Controle-financeiro/actions/workflows/ci.yml)
 
-## 🚀 Funcionalidades
+Gerenciador financeiro pessoal: lançamentos, cartões, orçamentos, metas e um painel com os seus dados reais.
 
-- **Autenticação segura**: Login/registro com NextAuth.js
-- **Transações**: CRUD completo de entradas e saídas com categorias
-- **Orçamentos**: Controle de orçamentos por categoria com barras de progresso
-- **Metas de poupança**: Definição e acompanhamento de metas financeiras
-- **Métodos de pagamento**: Gerenciamento de cartões, PIX, dinheiro
-- **Dashboard**: Visão geral com gráficos de receitas/despesas
-- **Importação CSV**: Importação de transações a partir de arquivos CSV
-- **Modo claro/escuro**: Toggle entre temas
-- **Totalmente responsivo**: Design mobile-first
-- **Localização pt-BR**: Formatação monetária em R$ e datas no padrão brasileiro
+**App no ar:** https://controle-financeiro-joaovs.vercel.app
 
-## 🛠️ Stack Tecnológica
+![Dashboard do Finflow](docs/images/dashboard.png)
 
-- **Frontend**: Next.js 15 (App Router), TypeScript, Tailwind CSS
-- **Backend**: API Routes do Next.js
-- **Banco de dados**: PostgreSQL com Prisma ORM
-- **Autenticação**: NextAuth.js
-- **Validação**: Zod
-- **Gráficos**: Recharts
-- **Formatação**: Intl API para BRL e datas pt-BR
+> Os dados do print são fictícios.
 
-## 📋 Pré-requisitos
+## O que o app faz
 
-- Node.js 18+ ou Bun
-- PostgreSQL (local ou serviços como Neon/Supabase)
+- **Transações**: entradas e saídas com categoria e método de pagamento.
+- **Cartões e contas**: com dia de fechamento da fatura e dia de vencimento.
+- **Orçamentos mensais** por categoria, com barra de progresso.
+- **Metas de poupança**: definição e acompanhamento.
+- **Dashboard com dados reais**: resumo do mês, gráficos e últimas transações, calculados do seu banco.
+- **Importação de CSV**, inclusive o formato do Excel em português: separador `;`, BOM no início do arquivo e valores negativos.
+- **Isolamento por usuário**: cada pessoa só enxerga e altera os próprios dados (coberto por testes de integração).
+- Modo claro/escuro, layout responsivo e formatação pt-BR (R$ e dd/mm/aaaa).
 
-## ⚙️ Configuração
+> Projeto em desenvolvimento ativo; a fase 2 prevê um assistente (bot) para ajudar a organizar as finanças.
 
-1. Clone o repositório
-2. Instale as dependências:
-   ```bash
-   npm install
-   # ou
-   bun install
-   ```
-3. Configure o banco de dados:
-   - Crie um arquivo `.env.local` baseado em `.env.example`
-   - Configure a `DATABASE_URL` com suas credenciais PostgreSQL
-   - Configure `NEXTAUTH_URL` e `NEXTAUTH_SECRET`
-4. Execute as migrations do Prisma:
-   ```bash
-   npx prisma migrate dev
-   # ou
-   bunx prisma migrate dev
-   ```
-5. Inicie o servidor de desenvolvimento:
-   ```bash
-   npm run dev
-   # ou
-   bun dev
-   ```
+## Stack
 
-## 🐳 Rodando localmente com Docker
+Next.js 16 (App Router), TypeScript, Tailwind CSS, NextAuth 4 (credenciais, JWT), Prisma 6 + PostgreSQL, Zod, Recharts, Vitest. Produção na Vercel com banco no Neon.
 
-O Postgres roda em Docker na porta **5433** (para não colidir com um Postgres local na 5432), com dois bancos: `finflow_dev` e `finflow_test`.
+## Rodando localmente
+
+Precisa de Node.js 20+ e Docker. O Postgres roda em Docker na porta **5433** (para não colidir com um Postgres local na 5432), com dois bancos: `finflow_dev` e `finflow_test`.
 
 ```bash
-cp .env.example .env            # DATABASE_URL aponta para finflow_dev
+npm install
+cp .env.example .env.local      # DATABASE_URL aponta para finflow_dev; ajuste NEXTAUTH_SECRET
 npm run db:up                   # sobe o Postgres
 npx prisma migrate deploy       # aplica as migrações no finflow_dev
-npm run db:test:migrate         # aplica as migrações no finflow_test
-npm test                        # testes de integração (usam .env.test)
+npm run dev                     # http://localhost:3000
 ```
 
-`.env.test` é commitado de propósito: só contém valores de teste, sem segredo real.
+## Testes
 
-## 🚀 Produção (feito pelo João)
+```bash
+npm run db:up
+npm run db:test:migrate         # aplica as migrações no finflow_test (uma vez)
+npm test
+```
+
+Os testes usam `.env.test` (commitado de propósito: só tem valores de teste, sem segredo) e **abortam se o banco não terminar em `_test`**, para nunca tocar em dados de desenvolvimento ou produção. São testes de integração contra um Postgres real, sem mock do Prisma. O CI roda o mesmo (`.github/workflows/ci.yml`).
+
+## Produção
+
+Deploy automático na Vercel a cada push, com as variáveis `DATABASE_URL`, `NEXTAUTH_URL` e `NEXTAUTH_SECRET`.
 
 A migração inicial (`0_init`) representa o schema que já existe no Neon. Para o Prisma tratá-la como aplicada, sem rodar nada no banco, o João executa por conta própria:
 
@@ -84,65 +65,12 @@ DATABASE_URL=$NEON npx prisma migrate resolve --applied 0_init
 
 Depois disso, `prisma migrate deploy` aplica apenas migrações novas.
 
-## 🗄️ Estrutura do Banco de Dados
+## Segurança
 
-O projeto utiliza Prisma com os seguintes modelos principais:
+- Senhas com hash (bcrypt); o login responde com a mesma mensagem para email inexistente e senha errada.
+- Rotas protegidas por sessão; toda consulta é filtrada pelo usuário logado.
+- Validação de entrada com Zod.
 
-- **User**: Usuários do sistema
-- **Transaction**: Transações financeiras (receitas/despesas)
-- **PaymentMethod**: Métodos de pagamento
-- **Budget**: Orçamentos por categoria
-- **Goal**: Metas de poupança
-
-## 🌐 Deployment
-
-### Vercel
-
-1. Conecte seu repositório no Vercel
-2. Configure as variáveis de ambiente:
-   - `DATABASE_URL` (Neon, Supabase ou outro PostgreSQL)
-   - `NEXTAUTH_URL` (URL da sua aplicação)
-   - `NEXTAUTH_SECRET` (segredo para sessões)
-3. Deploy automático com `git push`
-
-### Render
-
-1. Crie um novo Web Service no Render
-2. Conecte ao repositório Git
-3. Configure as variáveis de ambiente
-4. Build command: `npm run build` ou `bun run build`
-5. Start command: `npm start` ou `bun start`
-
-## 📱 Responsividade
-
-O aplicativo é totalmente responsivo com design mobile-first:
-- Grids que se adaptam de 1 coluna (mobile) para 2-3 colunas (desktop)
-- Tabelas com rolagem horizontal em dispositivos pequenos
-- Elementos interativos com tamanhos adequados para toque
-- Breakpoints consistentes com Tailwind CSS
-
-## 🎨 Formatação Local
-
-- **Moeda**: Formatação automática em Real Brasileiro (R$)
-- **Datas**: Formato dd/mm/aaaa conforme padrão pt-BR
-- **Números**: Separadores decimais e milhares apropriados
-
-## 🔒 Segurança
-
-- Senhas armazenadas com hash (bcrypt)
-- Rotas protegidas com middleware de autenticação
-- Sessões seguras com NextAuth.js
-- Validação de entrada com Zod
-
-## 📊 API Endpoints
-
-- `POST /api/auth/[...nextauth]` - Autenticação
-- `GET|POST|PUT|DELETE /api/transactions` - Transações
-- `GET|POST|PUT|DELETE /api/budgets` - Orçamentos
-- `GET|POST|PUT|DELETE /api/goals` - Metas
-- `GET /api/dashboard/summary` - Dados do dashboard
-- `POST /api/import/csv` - Importação CSV
-
-## 📄 Licença
+## Licença
 
 MIT
