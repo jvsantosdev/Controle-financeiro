@@ -17,9 +17,7 @@ function isNetworkError(err: unknown): boolean {
   const e = err as { name?: unknown; message?: unknown; code?: unknown; cause?: unknown } | null;
   if (!e || typeof e !== 'object') return false;
   if (typeof e.code === 'string' && NETWORK_CODES.has(e.code)) return true;
-  if (e instanceof TypeError || (typeof e.message === 'string' && e.message.includes('fetch failed'))) {
-    return true;
-  }
+  if (typeof e.message === 'string' && e.message.includes('fetch failed')) return true;
   const cause = e.cause as { code?: unknown } | undefined;
   return typeof cause?.code === 'string' && NETWORK_CODES.has(cause.code);
 }
@@ -37,4 +35,15 @@ export function mapGeminiError(err: unknown): AiUnavailableError {
   if (status === 401 || status === 403 || status === 404) return new AiUnavailableError('config');
   if (isNetworkError(err)) return new AiUnavailableError('quota');
   return new AiUnavailableError('unreadable');
+}
+
+/** Registra o erro ORIGINAL (sem chave de API nem corpo da requisição) antes de mapeá-lo. */
+export function logAiError(err: unknown, kind: AiUnavailableKind): void {
+  const e = err as { name?: unknown; status?: unknown; message?: unknown } | null;
+  console.error('[ai] falha na leitura do print', {
+    kind,
+    status: typeof e?.status === 'number' ? e.status : undefined,
+    name: typeof e?.name === 'string' ? e.name : undefined,
+    message: typeof e?.message === 'string' ? e.message : String(err),
+  });
 }

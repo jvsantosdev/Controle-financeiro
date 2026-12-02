@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { categoryKey } from '@/lib/finance/categories';
 import { formatCurrency, formatDatePtBR } from '@/lib/validation';
 import { resizeImageForUpload } from '@/lib/client/resize-image';
 import { parseMoneyToCents, formatCentsForInput } from '@/lib/client/money';
@@ -411,7 +412,7 @@ export default function PrintImport() {
                                   updateRow(row.id, {
                                     category: e.target.value,
                                     isNewCategory: !categories.some(
-                                      (c) => c.toLowerCase() === e.target.value.trim().toLowerCase()
+                                      (c) => categoryKey(c) === categoryKey(e.target.value)
                                     ),
                                   })
                                 }

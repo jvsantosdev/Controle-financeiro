@@ -13,4 +13,9 @@ describe('parseMoneyToCents', () => {
   it.each(['0', 'abc', '-3', '', '0,00'])('%j -> null', (input) =>
     expect(parseMoneyToCents(input)).toBeNull()
   );
+
+  it('acima do limite Int4 em centavos -> null', () => {
+    expect(parseMoneyToCents('21474836,47')).toBe(2147483647);
+    expect(parseMoneyToCents('21474836,48')).toBeNull();
+  });
 });

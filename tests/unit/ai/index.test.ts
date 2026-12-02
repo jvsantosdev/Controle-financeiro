@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Função comum (não vi.fn): o vitest 5 marca como falha um vi.fn que lança, mesmo com o erro tratado.
 const state = vi.hoisted(() => ({
@@ -44,10 +44,17 @@ describe('readReceiptImage', () => {
     expect((caught as AiUnavailableError).kind).toBe('quota');
   });
 
-  it('mapeia erro cru do SDK', async () => {
-    state.impl = async () => {
-      throw Object.assign(new Error('rate'), { status: 429 });
-    };
-    await expect(readReceiptImage(image, ctx)).rejects.toMatchObject({ kind: 'quota' });
+  it('mapeia erro cru do SDK e registra o erro original', async () => {
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      state.impl = async () => {
+        throw Object.assign(new Error('rate'), { status: 429 });
+      };
+      await expect(readReceiptImage(image, ctx)).rejects.toMatchObject({ kind: 'quota' });
+      expect(spy).toHaveBeenCalledTimes(1);
+      expect(spy.mock.calls[0][1]).toMatchObject({ kind: 'quota', status: 429, name: 'Error', message: 'rate' });
+    } finally {
+      spy.mockRestore();
+    }
   });
 });

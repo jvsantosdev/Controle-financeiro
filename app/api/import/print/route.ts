@@ -35,12 +35,19 @@ function aiError(err: unknown): unknown {
  * Lê o print com IA e devolve os itens para conferência; nunca grava transações.
  */
 export const POST = route(async (request, { userId }) => {
-  const formData = await request.formData();
+  let formData: FormData;
+  try {
+    formData = await request.formData();
+  } catch {
+    throw badRequest('Envie a imagem em um formulário (multipart).');
+  }
   const file = formData.get('file');
   if (!file || typeof file === 'string') throw badRequest('Nenhum arquivo enviado');
   const mimeType = MIME_TYPES.find((t) => t === file.type);
   if (!mimeType) throw badRequest('O arquivo precisa ser uma imagem PNG, JPEG ou WEBP');
   if (file.size > MAX_BYTES) throw badRequest('A imagem é grande demais (máximo de 4 MB)');
+
+  if (!process.env.GEMINI_API_KEY) throw new HttpError(503, 'A leitura de prints não está configurada.');
 
   const { remainingToday } = await consumePrintReading(userId);
 

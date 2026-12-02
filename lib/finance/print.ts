@@ -9,7 +9,7 @@ export const aiItemSchema = z.object({
   day: z.number().int().min(1).max(31),
   month: z.number().int().min(1).max(12),
   year: z.number().int().nullable(),
-  time: z.string().regex(/^\d{2}:\d{2}$/).nullable(),
+  time: z.string().nullable(),
   kind: z.enum(['EXPENSE', 'INCOME', 'REFUND', 'BILL_PAYMENT']),
   category: z.string(),
   installment: z
@@ -54,6 +54,15 @@ export function resolveReceiptDate(
   return null;
 }
 
+/** Aceita H:MM ou HH:MM válido e devolve HH:MM; qualquer outra coisa vira null. */
+function normalizeTime(raw: string | null): string | null {
+  const m = raw?.trim().match(/^([0-9]{1,2}):([0-9]{2})$/);
+  if (!m) return null;
+  const h = Number(m[1]);
+  const min = Number(m[2]);
+  return h <= 23 && min <= 59 ? `${pad(h)}:${pad(min)}` : null;
+}
+
 export function buildPrintItems(
   rawItems: unknown[],
   ctx: { today: string; categories: string[] },
@@ -76,6 +85,11 @@ export function buildPrintItems(
       return;
     }
     const v = parsed.data;
+    const cents = Math.round(v.amount * 100);
+    if (cents < 1) {
+      warnings.push(`${label}: valor menor que R$ 0,01`);
+      return;
+    }
     const date = resolveReceiptDate(v.day, v.month, v.year, ctx.today);
     if (!date) {
       warnings.push(`${label}: data inexistente (${v.day}/${v.month})`);
@@ -93,9 +107,9 @@ export function buildPrintItems(
 
     items.push({
       description,
-      amount: Math.round(v.amount * 100),
+      amount: cents,
       date,
-      time: v.time,
+      time: normalizeTime(v.time),
       type: v.kind === 'INCOME' || v.kind === 'REFUND' ? 'INCOME' : 'EXPENSE',
       category: existing ?? normalized,
       isNewCategory: !existing,

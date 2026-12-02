@@ -40,6 +40,9 @@ describe('mapGeminiError', () => {
     expect(mapGeminiError(Object.assign(new Error('x'), { code: 'ECONNRESET' })).kind).toBe('quota');
     expect(mapGeminiError(new Error('x', { cause: { code: 'ENOTFOUND' } })).kind).toBe('quota');
   });
+  it('TypeError genérico não é tratado como falha de rede', () => {
+    expect(mapGeminiError(new TypeError('x is not a function')).kind).toBe('unreadable');
+  });
   it('400 (imagem/requisição ruim) continua unreadable', () => {
     expect(mapGeminiError(new ApiError({ message: 'bad image', status: 400 })).kind).toBe('unreadable');
   });

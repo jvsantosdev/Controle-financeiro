@@ -82,4 +82,21 @@ describe('buildPrintItems', () => {
     expect(warnings[0]).toMatch(/^Item 1 ignorado: /);
     expect(warnings[1]).toMatch(/^Item 2 ignorado: /);
   });
+
+  it('horário H:MM é normalizado para HH:MM', () => {
+    expect(buildPrintItems([{ ...itemOk, time: '9:05' }], ctx).items[0].time).toBe('09:05');
+  });
+
+  it.each(['25:99', '24:00', 'abc', '12:60'])('horário inválido %s vira null e o item é mantido', (time) => {
+    const { items, warnings } = buildPrintItems([{ ...itemOk, time }], ctx);
+    expect(items).toHaveLength(1);
+    expect(items[0].time).toBeNull();
+    expect(warnings).toHaveLength(0);
+  });
+
+  it('valor menor que um centavo vira aviso e não gera item', () => {
+    const { items, warnings } = buildPrintItems([{ ...itemOk, amount: 0.004 }], ctx);
+    expect(items).toHaveLength(0);
+    expect(warnings).toEqual(['Item 1 ignorado: valor menor que R$ 0,01']);
+  });
 });

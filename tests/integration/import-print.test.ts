@@ -1,5 +1,5 @@
 import { NextRequest } from 'next/server';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { prisma } from '@/lib/db';
 import { createUser, resetDb } from '../db';
 import { actAs } from '../auth';
@@ -36,9 +36,16 @@ function printRequest(file?: File): NextRequest {
 const png = () => new File([new Uint8Array([1, 2, 3])], 'print.png', { type: 'image/png' });
 
 describe('POST /api/import/print', () => {
+  const originalKey = process.env.GEMINI_API_KEY;
   beforeEach(async () => {
+    process.env.GEMINI_API_KEY = 'test-key';
     await resetDb();
     mockRead.mockReset();
+  });
+
+  afterEach(() => {
+    if (originalKey === undefined) delete process.env.GEMINI_API_KEY;
+    else process.env.GEMINI_API_KEY = originalKey;
   });
 
   async function setup() {
@@ -173,5 +180,27 @@ describe('POST /api/import/print', () => {
     const body = await (await importPrint.POST(printRequest(png()), noParams)).json();
     expect(body.items[0].duplicate).toBe(false);
     expect(body.categories).not.toContain('Mercado');
+  });
+
+  it('sem GEMINI_API_KEY → 503 sem consumir o limite', async () => {
+    const u = await setup();
+    delete process.env.GEMINI_API_KEY;
+    const res = await importPrint.POST(printRequest(png()), noParams);
+    expect(res.status).toBe(503);
+    expect((await res.json()).error).toBe('A leitura de prints não está configurada.');
+    expect(await readings(u.id)).toBe(0);
+    expect(mockRead).not.toHaveBeenCalled();
+  });
+
+  it('corpo que não é multipart → 400', async () => {
+    await setup();
+    const req = new NextRequest('http://localhost:3000/api/import/print', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: '{}',
+    });
+    const res = await importPrint.POST(req, noParams);
+    expect(res.status).toBe(400);
+    expect((await res.json()).error).toBe('Envie a imagem em um formulário (multipart).');
   });
 });

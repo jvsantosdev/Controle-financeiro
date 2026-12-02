@@ -9,7 +9,7 @@ export function parseMoneyToCents(text: string): number | null {
   }
   if (!/^\d+(\.\d{1,2})?$/.test(s)) return null;
   const cents = Math.round(parseFloat(s) * 100);
-  return Number.isFinite(cents) && cents > 0 ? cents : null;
+  return Number.isFinite(cents) && cents > 0 && cents <= 2_147_483_647 ? cents : null;
 }
 
 export function formatCentsForInput(cents: number): string {

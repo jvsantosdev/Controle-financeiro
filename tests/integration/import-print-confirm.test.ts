@@ -161,4 +161,20 @@ describe('POST /api/import/print/confirm', () => {
     expect(res.status).toBe(400);
     expect(await prisma.transaction.count()).toBe(0);
   });
+
+  it('valor acima do Int4 → 400 e nada é gravado', async () => {
+    const a = await createUser();
+    actAs(a.id);
+    const res = await post({ items: [{ ...item, amount: 2147483648 }] });
+    expect(res.status).toBe(400);
+    expect(await prisma.transaction.count({ where: { userId: a.id } })).toBe(0);
+  });
+
+  it('descrição com 201 caracteres → 400', async () => {
+    const a = await createUser();
+    actAs(a.id);
+    const res = await post({ items: [{ ...item, description: 'x'.repeat(201) }] });
+    expect(res.status).toBe(400);
+    expect(await prisma.transaction.count({ where: { userId: a.id } })).toBe(0);
+  });
 });

@@ -83,8 +83,8 @@ const realDate = (value: string) => {
 };
 
 export const printConfirmItemSchema = z.object({
-  description: z.string().trim().min(1, 'Descrição é obrigatória'),
-  amount: z.number().int().positive('Valor deve ser positivo'),
+  description: z.string().trim().min(1, 'Descrição é obrigatória').max(200, 'Descrição muito longa'),
+  amount: z.number().int().positive('Valor deve ser positivo').max(2_147_483_647, 'Valor muito alto'),
   date: z
     .string()
     .regex(/^\d{4}-\d{2}-\d{2}$/, 'Data inválida')
@@ -94,7 +94,7 @@ export const printConfirmItemSchema = z.object({
     .regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Horário inválido')
     .nullish(),
   type: z.enum(['INCOME', 'EXPENSE']),
-  category: z.string().trim().min(1, 'Categoria é obrigatória').transform(normalizeCategory),
+  category: z.string().trim().min(1, 'Categoria é obrigatória').max(200, 'Categoria muito longa').transform(normalizeCategory),
   status: z.enum(['PAID', 'PENDING']),
   paymentMethodId: z.string().nullish(),
   force: z.boolean().optional(),
