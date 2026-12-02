@@ -13,3 +13,15 @@ export function categoryKey(raw: string): string {
     .trim()
     .replace(/\s+/g, ' ');
 }
+
+/** Lista de categorias sem duplicata (por `categoryKey`), primeira grafia mantida, em ordem alfabética pt-BR. */
+export function collectCategories(names: string[]): string[] {
+  const seen = new Map<string, string>();
+  for (const name of names) {
+    const clean = normalizeCategory(name);
+    if (!clean) continue;
+    const key = categoryKey(clean);
+    if (!seen.has(key)) seen.set(key, clean);
+  }
+  return [...seen.values()].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+}

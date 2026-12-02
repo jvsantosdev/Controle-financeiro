@@ -24,6 +24,7 @@ jobs:
           --health-retries 10
     env:
       DATABASE_URL: postgresql://finflow:finflow@localhost:5433/finflow_test?schema=public
+      DIRECT_URL: postgresql://finflow:finflow@localhost:5433/finflow_test?schema=public
       NEXTAUTH_URL: http://localhost:3000
       NEXTAUTH_SECRET: segredo-fixo-apenas-para-testes
     steps:
