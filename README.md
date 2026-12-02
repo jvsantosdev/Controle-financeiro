@@ -19,6 +19,7 @@ Gerenciador financeiro pessoal: lançamentos, cartões, orçamentos, metas e um 
 - **Dashboard com dados reais**: resumo do mês, gráficos e últimas transações, calculados do seu banco.
 - **Importação de CSV**, inclusive o formato do Excel em português: separador `;`, BOM no início do arquivo e valores negativos.
 - **Isolamento por usuário**: cada pessoa só enxerga e altera os próprios dados (coberto por testes de integração).
+- **Leitura de print**: importa transações a partir de um print do extrato (veja a seção abaixo).
 - Modo claro/escuro, layout responsivo e formatação pt-BR (R$ e dd/mm/aaaa).
 
 > Projeto em desenvolvimento ativo; a fase 2 prevê um assistente (bot) para ajudar a organizar as finanças.
@@ -26,6 +27,21 @@ Gerenciador financeiro pessoal: lançamentos, cartões, orçamentos, metas e um 
 ## Stack
 
 Next.js 16 (App Router), TypeScript, Tailwind CSS, NextAuth 4 (credenciais, JWT), Prisma 6 + PostgreSQL, Zod, Recharts, Vitest. Produção na Vercel com banco no Neon.
+
+## Leitura de print
+
+Você envia um print do extrato ou da fatura e o app sugere as transações para você revisar e confirmar antes de salvar. A leitura usa a API do Gemini (`@google/genai`).
+
+> **Privacidade:** na camada gratuita do Gemini, o Google pode usar o conteúdo enviado para melhorar os modelos. Não envie prints com dados sensíveis (número de conta, CPF, nome completo de terceiros). Em produção, o ideal é uma chave com faturamento ativado.
+
+Variáveis de ambiente (modelo em `.env.example`):
+
+- `GEMINI_API_KEY`: chave da API do Gemini. Sem ela, o recurso fica indisponível.
+- `GEMINI_MODEL`: modelo usado na leitura (padrão do `.env.example`).
+- `PRINT_DAILY_GLOBAL_LIMIT`: teto diário de leituras somando todos os usuários.
+- `DIRECT_URL`: conexão direta com o banco, usada pelo Prisma nas migrações (no Neon, a URL **sem** `-pooler`).
+
+Limites: 20 leituras por dia por usuário, o teto global diário acima e imagens de até 4 MB.
 
 ## Rodando localmente
 
@@ -51,7 +67,9 @@ Os testes usam `.env.test` (commitado de propósito: só tem valores de teste, s
 
 ## Produção
 
-Deploy automático na Vercel a cada push, com as variáveis `DATABASE_URL`, `NEXTAUTH_URL` e `NEXTAUTH_SECRET`.
+Deploy automático na Vercel a cada push, com as variáveis `DATABASE_URL`, `NEXTAUTH_URL` e `NEXTAUTH_SECRET` (mais as da leitura de print, abaixo).
+
+O build (`npm run build`, via `scripts/vercel-build.mjs`) roda `prisma generate`, depois `prisma migrate deploy` **somente** quando `VERCEL_ENV=production`, e por fim `next build`. Previews e builds locais nunca migram o banco.
 
 A migração inicial (`0_init`) representa o schema que já existe no Neon. Para o Prisma tratá-la como aplicada, sem rodar nada no banco, o João executa por conta própria:
 
@@ -64,6 +82,14 @@ DATABASE_URL=$NEON npx prisma migrate resolve --applied 0_init
 ```
 
 Depois disso, `prisma migrate deploy` aplica apenas migrações novas.
+
+### Antes do primeiro deploy do branch `feat/leitura-de-print`
+
+1. Rodar os dois comandos do baseline acima (diff e `migrate resolve --applied 0_init`) **antes** do primeiro deploy: o build de produção passa a rodar `migrate deploy`.
+2. Cadastrar na Vercel:
+   - `GEMINI_API_KEY`;
+   - `DIRECT_URL`: a URL do Neon **sem** `-pooler` (as migrações precisam de conexão direta);
+   - opcionalmente `GEMINI_MODEL` e `PRINT_DAILY_GLOBAL_LIMIT`.
 
 ## Segurança
 
