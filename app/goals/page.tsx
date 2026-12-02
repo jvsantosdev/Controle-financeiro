@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import GoalCard from '@/components/goals/GoalCard';
 import GoalForm from '@/components/goals/GoalForm';
 import { formatCurrency } from '@/lib/validation';
+import Icon from '@/components/ui/Icon';
 import AppShell from '@/components/layout/AppShell';
 
 interface Goal {
@@ -168,10 +169,10 @@ export default function GoalsPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+          <h1 className="text-2xl sm:text-3xl font-serif font-medium tracking-tight text-ink">
             Metas de Poupança
           </h1>
-          <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
+          <p className="text-sm text-mute mt-1">
             Planeje objetivos de curto, médio e longo prazo e acompanhe o acúmulo.
           </p>
         </div>
@@ -180,7 +181,7 @@ export default function GoalsPage() {
             setEditingGoalId(null);
             setShowForm(true);
           }}
-          className="inline-flex items-center gap-2 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-medium text-sm rounded-xl shadow-sm shadow-emerald-600/20 transition-all active:scale-[0.98]"
+          className="inline-flex items-center gap-2 px-4 py-2.5 bg-ink hover:opacity-90 text-page font-medium text-sm rounded-xl shadow-sm transition-all active:scale-[0.98]"
         >
           <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 4v16m8-8H4" />
@@ -191,40 +192,40 @@ export default function GoalsPage() {
 
       {/* Summary KPI Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-5 mb-8">
-        <div className="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-xs">
-          <span className="text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 block mb-2">
+        <div className="bg-card p-6 rounded-[14px] border border-line/80 shadow-xs">
+          <span className="text-xs font-semibold uppercase tracking-wider text-mute block mb-2">
             Total Alvo (Objetivo)
           </span>
-          <p className="text-2xl sm:text-3xl font-extrabold text-blue-600 dark:text-blue-400">
+          <p className="text-2xl sm:text-3xl font-extrabold text-gold">
             {formatCurrency(totalTarget)}
           </p>
-          <p className="text-xs text-slate-400 dark:text-slate-500 mt-2">{goals.length} metas cadastradas</p>
+          <p className="text-xs text-mute mt-2">{goals.length} metas cadastradas</p>
         </div>
 
-        <div className="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-xs">
-          <span className="text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 block mb-2">
+        <div className="bg-card p-6 rounded-[14px] border border-line/80 shadow-xs">
+          <span className="text-xs font-semibold uppercase tracking-wider text-mute block mb-2">
             Total Já Guardado
           </span>
-          <p className="text-2xl sm:text-3xl font-extrabold text-emerald-600 dark:text-emerald-400">
+          <p className="text-2xl sm:text-3xl font-extrabold text-pos">
             {formatCurrency(totalCurrent)}
           </p>
-          <p className="text-xs text-slate-400 dark:text-slate-500 mt-2">{totalProgress}% atingido do montante</p>
+          <p className="text-xs text-mute mt-2">{totalProgress}% atingido do montante</p>
         </div>
 
-        <div className="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-xs">
-          <span className="text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 block mb-2">
+        <div className="bg-card p-6 rounded-[14px] border border-line/80 shadow-xs">
+          <span className="text-xs font-semibold uppercase tracking-wider text-mute block mb-2">
             Progresso Geral
           </span>
           <div className="flex items-center gap-3 mb-2">
-            <div className="flex-1 h-2.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+            <div className="flex-1 h-2.5 bg-chip rounded-full overflow-hidden">
               <div
-                className="h-full bg-emerald-500 rounded-full transition-all duration-300"
+                className="h-full bg-pos rounded-full transition-all duration-300"
                 style={{ width: `${Math.min(totalProgress, 100)}%` }}
               />
             </div>
-            <span className="text-lg font-bold text-slate-900 dark:text-white">{totalProgress}%</span>
+            <span className="text-lg font-bold text-ink">{totalProgress}%</span>
           </div>
-          <p className="text-xs text-slate-400 dark:text-slate-500">
+          <p className="text-xs text-mute">
             {completedGoals.length} de {goals.length} metas concluídas
           </p>
         </div>
@@ -245,8 +246,8 @@ export default function GoalsPage() {
               onClick={() => setFilter(tab.id as any)}
               className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all whitespace-nowrap ${
                 isActive
-                  ? 'bg-emerald-600 text-white shadow-xs'
-                  : 'bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/60'
+                  ? 'bg-pos text-page shadow-xs'
+                  : 'bg-card border border-line/80 text-mute hover:bg-page '
               }`}
             >
               {tab.label} ({tab.count})
@@ -261,24 +262,24 @@ export default function GoalsPage() {
           {[...Array(4)].map((_, i) => (
             <div
               key={i}
-              className="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200/80 dark:border-slate-800 animate-pulse h-48"
+              className="bg-card p-6 rounded-[14px] border border-line/80 animate-pulse h-48"
             />
           ))}
         </div>
       ) : goals.length === 0 ? (
-        <div className="bg-white dark:bg-slate-900 p-16 rounded-2xl border border-slate-200/80 dark:border-slate-800 text-center shadow-xs">
-          <div className="w-12 h-12 rounded-2xl bg-amber-50 dark:bg-amber-950/60 text-amber-600 text-2xl flex items-center justify-center mx-auto mb-3">
-            🎯
+        <div className="bg-card p-16 rounded-[14px] border border-line/80 text-center shadow-xs">
+          <div className="w-12 h-12 rounded-[14px] bg-chip text-gold flex items-center justify-center mx-auto mb-3">
+            <Icon name="target" className="h-6 w-6" />
           </div>
-          <p className="text-base font-semibold text-slate-900 dark:text-white mb-1">
+          <p className="text-base font-semibold text-ink mb-1">
             Nenhuma meta encontrada
           </p>
-          <p className="text-xs text-slate-400 dark:text-slate-500 max-w-sm mx-auto mb-6">
+          <p className="text-xs text-mute max-w-sm mx-auto mb-6">
             Defina uma meta para viagem, reserva de emergência ou aquisição de bens.
           </p>
           <button
             onClick={() => setShowForm(true)}
-            className="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold rounded-xl shadow-xs"
+            className="px-4 py-2.5 bg-ink hover:opacity-90 text-page text-xs font-semibold rounded-xl shadow-xs"
           >
             Criar primeira meta
           </button>
@@ -302,10 +303,10 @@ export default function GoalsPage() {
 
       {/* Form Modal */}
       {(showForm || editingGoalId) && (
-        <div className="fixed inset-0 bg-slate-950/50 backdrop-blur-xs flex items-center justify-center p-4 z-50 animate-fade-in">
-          <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-xl max-w-md w-full border border-slate-200/80 dark:border-slate-800 p-6 sm:p-8 max-h-[90vh] overflow-y-auto">
-            <div className="flex justify-between items-center mb-6 pb-3 border-b border-slate-100 dark:border-slate-800">
-              <h2 className="text-lg font-bold text-slate-900 dark:text-white">
+        <div className="fixed inset-0 bg-ink/50 backdrop-blur-xs flex items-center justify-center p-4 z-50 animate-fade-in">
+          <div className="bg-card rounded-[14px] shadow-xl max-w-md w-full border border-line/80 p-6 sm:p-8 max-h-[90vh] overflow-y-auto">
+            <div className="flex justify-between items-center mb-6 pb-3 border-b border-line">
+              <h2 className="text-lg font-serif font-medium text-ink">
                 {editingGoalId ? 'Editar Meta' : 'Nova Meta de Poupança'}
               </h2>
               <button
@@ -313,9 +314,9 @@ export default function GoalsPage() {
                   setShowForm(false);
                   setEditingGoalId(null);
                 }}
-                className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                className="text-mute hover:text-mute"
               >
-                ✕
+                <Icon name="close" className="h-4 w-4" />
               </button>
             </div>
             <GoalForm
@@ -333,28 +334,28 @@ export default function GoalsPage() {
 
       {/* Add Amount Modal */}
       {addingAmountGoalId && (
-        <div className="fixed inset-0 bg-slate-950/50 backdrop-blur-xs flex items-center justify-center p-4 z-50 animate-fade-in">
-          <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-xl max-w-md w-full border border-slate-200/80 dark:border-slate-800 p-6 sm:p-8">
-            <div className="flex justify-between items-center mb-6 pb-3 border-b border-slate-100 dark:border-slate-800">
-              <h2 className="text-lg font-bold text-slate-900 dark:text-white">Aportar Valor à Meta</h2>
+        <div className="fixed inset-0 bg-ink/50 backdrop-blur-xs flex items-center justify-center p-4 z-50 animate-fade-in">
+          <div className="bg-card rounded-[14px] shadow-xl max-w-md w-full border border-line/80 p-6 sm:p-8">
+            <div className="flex justify-between items-center mb-6 pb-3 border-b border-line">
+              <h2 className="text-lg font-serif font-medium text-ink">Aportar Valor à Meta</h2>
               <button
                 onClick={() => {
                   setAddingAmountGoalId(null);
                   setAddAmountValue('');
                 }}
-                className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                className="text-mute hover:text-mute"
               >
-                ✕
+                <Icon name="close" className="h-4 w-4" />
               </button>
             </div>
 
             <div className="space-y-5">
               <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-1.5">
+                <label className="block text-xs font-semibold uppercase tracking-wider text-mute mb-1.5">
                   Valor do Aporte (R$) *
                 </label>
                 <div className="relative">
-                  <span className="absolute left-3.5 top-2.5 text-sm font-semibold text-slate-400">R$</span>
+                  <span className="absolute left-3.5 top-2.5 text-sm font-semibold text-mute">R$</span>
                   <input
                     type="text"
                     value={addAmountValue}
@@ -363,7 +364,7 @@ export default function GoalsPage() {
                       setAddAmountValue(val);
                     }}
                     placeholder="150,00"
-                    className="w-full pl-10 pr-3.5 py-2.5 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 rounded-xl text-sm font-bold focus:outline-none focus:ring-2 focus:ring-emerald-500 text-slate-900 dark:text-white"
+                    className="w-full pl-10 pr-3.5 py-2.5 bg-page border border-line rounded-xl text-sm font-bold focus:outline-none focus:ring-2 focus:ring-gold text-ink"
                     autoFocus
                   />
                 </div>
@@ -372,7 +373,7 @@ export default function GoalsPage() {
               <div className="flex gap-3 pt-3">
                 <button
                   onClick={() => handleAddAmount(addingAmountGoalId)}
-                  className="flex-1 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold rounded-xl shadow-xs transition-all"
+                  className="flex-1 py-2.5 bg-ink hover:opacity-90 text-page text-sm font-semibold rounded-xl shadow-xs transition-all"
                 >
                   Confirmar Aporte
                 </button>
@@ -381,7 +382,7 @@ export default function GoalsPage() {
                     setAddingAmountGoalId(null);
                     setAddAmountValue('');
                   }}
-                  className="px-4 py-2.5 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 text-sm font-medium rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800"
+                  className="px-4 py-2.5 border border-line text-ink text-sm font-medium rounded-xl hover:bg-chip"
                 >
                   Cancelar
                 </button>

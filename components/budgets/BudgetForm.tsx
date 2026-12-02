@@ -89,19 +89,19 @@ export default function BudgetForm({
   return (
     <form onSubmit={handleSubmit} className="space-y-5">
       {error && (
-        <div className="p-3.5 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/60 text-rose-800 dark:text-rose-300 rounded-xl text-xs">
+        <div className="p-3.5 bg-chip border border-line text-gold rounded-xl text-xs">
           {error}
         </div>
       )}
 
       <div>
-        <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
+        <label className="block text-xs font-semibold uppercase tracking-wider text-mute mb-1.5">
           Categoria *
         </label>
         <select
           value={category}
           onChange={(e) => setCategory(e.target.value)}
-          className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-900 dark:text-white text-sm focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 outline-none transition-all"
+          className="w-full px-3.5 py-2.5 rounded-xl border border-line bg-card text-ink text-sm focus:ring-2 focus:ring-gold/20 focus:border-gold outline-none transition-all"
           required
         >
           <option value="">Selecione a categoria</option>
@@ -114,11 +114,11 @@ export default function BudgetForm({
       </div>
 
       <div>
-        <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
+        <label className="block text-xs font-semibold uppercase tracking-wider text-mute mb-1.5">
           Limite mensal estipulado (R$) *
         </label>
         <div className="relative">
-          <span className="absolute left-3.5 top-2.5 text-slate-400 text-sm font-semibold">
+          <span className="absolute left-3.5 top-2.5 text-mute text-sm font-semibold">
             R$
           </span>
           <input
@@ -126,37 +126,37 @@ export default function BudgetForm({
             value={limit}
             onChange={(e) => setLimit(e.target.value)}
             placeholder="0,00"
-            className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 text-sm font-semibold focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 outline-none transition-all"
+            className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-line bg-card text-ink placeholder-mute text-sm font-semibold focus:ring-2 focus:ring-gold/20 focus:border-gold outline-none transition-all"
             required
           />
         </div>
       </div>
 
       <div>
-        <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
+        <label className="block text-xs font-semibold uppercase tracking-wider text-mute mb-1.5">
           Mês de vigência *
         </label>
         <input
           type="month"
           value={month.substring(0, 7)}
           onChange={(e) => setMonth(e.target.value + '-01')}
-          className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-900 dark:text-white text-sm focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 outline-none transition-all"
+          className="w-full px-3.5 py-2.5 rounded-xl border border-line bg-card text-ink text-sm focus:ring-2 focus:ring-gold/20 focus:border-gold outline-none transition-all"
           required
         />
       </div>
 
-      <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-100 dark:border-slate-800">
+      <div className="flex items-center justify-end gap-3 pt-3 border-t border-line">
         <button
           type="button"
           onClick={onCancel}
-          className="px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800/80 text-xs font-semibold transition-colors"
+          className="px-4 py-2.5 rounded-xl border border-line text-mute hover:bg-page text-xs font-semibold transition-colors"
         >
           Cancelar
         </button>
         <button
           type="submit"
           disabled={loading}
-          className="px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-semibold shadow-sm shadow-emerald-500/20 transition-all disabled:opacity-50"
+          className="px-5 py-2.5 rounded-xl bg-ink hover:opacity-90 text-page text-xs font-semibold shadow-sm transition-all disabled:opacity-50"
         >
           {loading
             ? 'Gravando...'
