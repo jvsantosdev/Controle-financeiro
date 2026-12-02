@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { formatCurrency, formatDatePtBR } from '@/lib/validation';
 import { resizeImageForUpload } from '@/lib/client/resize-image';
+import { parseMoneyToCents, formatCentsForInput } from '@/lib/client/money';
 
 interface PrintItem {
   description: string;
@@ -19,6 +20,7 @@ interface PrintItem {
 interface Row extends PrintItem {
   id: number;
   checked: boolean;
+  amountText: string;
   status: 'PAID' | 'PENDING';
 }
 
@@ -27,6 +29,18 @@ interface PaymentMethodOption {
   name: string;
   lastFourDigits?: string | null;
 }
+
+async function readJson(response: Response): Promise<any> {
+  return response.json().catch(() => null);
+}
+
+function httpMessage(status: number): string {
+  if (status === 413) return 'A imagem é grande demais.';
+  if (status === 504) return 'A leitura demorou demais. Tente de novo.';
+  return 'Não foi possível concluir. Tente novamente.';
+}
+
+const errMsg = (err: unknown) => (err instanceof Error ? err.message : 'Não foi possível concluir. Tente novamente.');
 
 const selectMin = ' min-w-[96px]';
 const inputClass =
@@ -86,14 +100,16 @@ export default function PrintImport() {
       const formData = new FormData();
       formData.append('file', upload);
       const response = await fetch('/api/import/print', { method: 'POST', body: formData });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || 'Erro ao ler o print');
+      const data = await readJson(response);
+      if (!response.ok) throw new Error(data?.error || httpMessage(response.status));
+      if (!data) throw new Error(httpMessage(response.status));
 
       const items: PrintItem[] = data.items ?? [];
       setRows(
         items.map((item, i) => ({
           ...item,
           id: i,
+          amountText: formatCentsForInput(item.amount),
           checked: !item.ignored && !item.duplicate,
           status: 'PAID' as const,
         }))
@@ -101,8 +117,8 @@ export default function PrintImport() {
       setWarnings(data.warnings ?? []);
       setCategories(data.categories ?? []);
       setRemainingToday(typeof data.remainingToday === 'number' ? data.remainingToday : null);
-    } catch (err: any) {
-      setError(err.message);
+    } catch (err) {
+      setError(errMsg(err));
     } finally {
       setReading(false);
     }
@@ -114,7 +130,9 @@ export default function PrintImport() {
   const setAllStatus = (status: 'PAID' | 'PENDING') =>
     setRows((prev) => prev && prev.map((r) => ({ ...r, status })));
 
+  const rowInvalid = (r: Row) => parseMoneyToCents(r.amountText) === null || !/^\d{4}-\d{2}-\d{2}$/.test(r.date);
   const selected = rows?.filter((r) => r.checked && !r.ignored) ?? [];
+  const hasInvalid = selected.some(rowInvalid);
 
   const handleConfirm = async () => {
     if (selected.length === 0) return;
@@ -127,7 +145,7 @@ export default function PrintImport() {
         body: JSON.stringify({
           items: selected.map((r) => ({
             description: r.description,
-            amount: r.amount,
+            amount: parseMoneyToCents(r.amountText),
             date: r.date,
             time: r.time,
             type: r.type,
@@ -138,8 +156,9 @@ export default function PrintImport() {
           })),
         }),
       });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || 'Erro ao importar lançamentos');
+      const data = await readJson(response);
+      if (!response.ok) throw new Error(data?.error || httpMessage(response.status));
+      if (!data) throw new Error(httpMessage(response.status));
 
       setSuccess(
         `Importação concluída! ${data.importedCount} lançamento(s) adicionado(s), ${data.skippedDuplicates ?? 0} repetido(s) pulado(s).`
@@ -148,8 +167,8 @@ export default function PrintImport() {
       setWarnings([]);
       setFile(null);
       if (fileInputRef.current) fileInputRef.current.value = '';
-    } catch (err: any) {
-      setError(err.message);
+    } catch (err) {
+      setError(errMsg(err));
     } finally {
       setConfirming(false);
     }
@@ -185,9 +204,9 @@ export default function PrintImport() {
           onDrop={(e) => {
             e.preventDefault();
             setIsDragging(false);
-            handleFileSelect(e.dataTransfer.files?.[0]);
+            if (!reading) handleFileSelect(e.dataTransfer.files?.[0]);
           }}
-          onClick={() => fileInputRef.current?.click()}
+          onClick={() => !reading && fileInputRef.current?.click()}
           className={`border-2 border-dashed rounded-2xl p-8 text-center cursor-pointer transition-all ${
             isDragging
               ? 'border-emerald-500 bg-emerald-50/50 dark:bg-emerald-950/20'
@@ -201,6 +220,7 @@ export default function PrintImport() {
             type="file"
             accept="image/png,image/jpeg,image/webp"
             onChange={(e) => handleFileSelect(e.target.files?.[0])}
+            disabled={reading}
             className="hidden"
             data-testid="print-file-input"
           />
@@ -314,7 +334,7 @@ export default function PrintImport() {
               <table className="w-full text-left text-sm">
                 <thead className="bg-slate-50 dark:bg-slate-950/50 text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 border-b border-slate-100 dark:border-slate-800">
                   <tr>
-                    <th className="py-3.5 px-4 w-10"></th>
+                    <th className="py-3.5 px-4 w-10"><span className="sr-only">Incluir</span></th>
                     <th className="py-3.5 px-4">Data</th>
                     <th className="py-3.5 px-4">Descrição</th>
                     <th className="py-3.5 px-4">Categoria</th>
@@ -347,9 +367,15 @@ export default function PrintImport() {
                             />
                           )}
                         </td>
-                        <td className={`py-3 px-4 font-medium whitespace-nowrap ${struck ? 'line-through opacity-60' : ''}`}>
-                          {formatDatePtBR(row.date)}
-                          {row.time && <span className="text-xs text-slate-400 ml-1">{row.time}</span>}
+                        <td className="py-3 px-4 whitespace-nowrap">
+                          {ignored ? (
+                            <span className="font-medium">{formatDatePtBR(row.date)}{row.time && <span className="text-xs ml-1">{row.time}</span>}</span>
+                          ) : (
+                            <div className={`flex flex-col gap-1 ${struck ? 'opacity-60' : ''}`}>
+                              <input type="date" required value={row.date} onChange={(e) => updateRow(row.id, { date: e.target.value })} aria-label="Data" className={inputClass + selectMin} />
+                              <input type="time" value={row.time ?? ''} onChange={(e) => updateRow(row.id, { time: e.target.value || null })} aria-label="Horário (opcional)" className={inputClass + selectMin} />
+                            </div>
+                          )}
                         </td>
                         <td className="py-3 px-4 min-w-[200px]">
                           {ignored ? (
@@ -415,16 +441,24 @@ export default function PrintImport() {
                             </select>
                           )}
                         </td>
-                        <td
-                          className={`py-3 px-4 text-right font-semibold whitespace-nowrap ${
-                            ignored
-                              ? ''
-                              : row.type === 'INCOME'
-                              ? 'text-emerald-600 dark:text-emerald-400'
-                              : 'text-rose-600 dark:text-rose-400'
-                          } ${struck ? 'line-through opacity-60' : ''}`}
-                        >
-                          {row.type === 'INCOME' ? '+' : '-'} {formatCurrency(row.amount)}
+                        <td className={`py-3 px-4 text-right font-semibold whitespace-nowrap ${ignored ? '' : row.type === 'INCOME' ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`}>
+                          {ignored ? (
+                            <span>{row.type === 'INCOME' ? '+' : '-'} {formatCurrency(row.amount)}</span>
+                          ) : (
+                            <div>
+                              <input
+                                inputMode="decimal"
+                                value={row.amountText}
+                                onChange={(e) => updateRow(row.id, { amountText: e.target.value })}
+                                aria-label="Valor"
+                                aria-invalid={parseMoneyToCents(row.amountText) === null}
+                                className={`${inputClass} min-w-[90px] text-right ${struck ? 'line-through opacity-60' : ''} ${parseMoneyToCents(row.amountText) === null ? 'border-rose-500' : ''}`}
+                              />
+                              {parseMoneyToCents(row.amountText) === null && (
+                                <span className="block mt-1 text-xs font-medium text-rose-600 dark:text-rose-400">Valor inválido</span>
+                              )}
+                            </div>
+                          )}
                         </td>
                         <td className="py-3 px-4">
                           {!ignored && (
@@ -449,7 +483,7 @@ export default function PrintImport() {
             <div className="p-5 sm:p-6 border-t border-slate-100 dark:border-slate-800">
               <button
                 onClick={handleConfirm}
-                disabled={selected.length === 0 || confirming}
+                disabled={selected.length === 0 || confirming || hasInvalid}
                 className="px-5 py-2.5 rounded-xl text-xs font-semibold bg-emerald-500 hover:bg-emerald-400 text-slate-950 shadow-sm shadow-emerald-500/20 disabled:opacity-40 disabled:cursor-not-allowed transition-all"
               >
                 {confirming ? 'Importando transações...' : `Confirmar (${selected.length})`}
