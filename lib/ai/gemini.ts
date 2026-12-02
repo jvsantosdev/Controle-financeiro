@@ -67,4 +67,3 @@ export async function generateReceiptJson(image: ReceiptImage, prompt: string): 
     throw mapGeminiError(err);
   }
 }
-
