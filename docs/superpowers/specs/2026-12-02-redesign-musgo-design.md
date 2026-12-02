@@ -57,13 +57,13 @@ Escolha: **2**, por decisão do João ao aprovar a direção e minha recomendaç
 | side (menu lateral) | #16201A | #E7E0CE |
 | card | #243228 | #FAF6EA |
 | ink (texto) | #ECE5D3 | #1D2820 |
-| mute (texto secundário) | #9AA595 | #6C7568 |
+| mute (texto secundário) | #9AA595 | #566052 |
 | line (bordas) | #33443A | #D9D1BB |
-| gold (saídas, destaque) | #D9A441 | #A9741A |
-| pos (entradas, positivo) | #8FBF8A | #3F7A45 |
+| gold (saídas, destaque) | #D9A441 | #855608 |
+| pos (entradas, positivo) | #8FBF8A | #2D6535 |
 | chip (selos, ícones) | #2C3D31 | #E6DFCA |
 
-Verificar contraste AA de `mute` e `gold` sobre `card`/`bg` nos dois temas; se algum falhar, escurecer/clarear o token (decisão do implementador, mantendo o tom).
+Contraste AA (>= 4,5) verificado por cálculo para ink/mute/gold/pos sobre bg, card e side nos dois temas. Os valores do tema claro de mute, gold e pos foram escurecidos em relação ao mockup (que dava 3,4 a 4,4) para passar; o teste de tokens (plano, Task 1) trava isso.
 
 ### Tipografia
 - Títulos e valor grande: **Newsreader** (serifa, itálico no saldo), via `next/font/google`.
