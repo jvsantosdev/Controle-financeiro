@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { categoryKey, normalizeCategory } from '@/lib/finance/categories';
+import { categoryKey, collectCategories, normalizeCategory } from '@/lib/finance/categories';
 
 describe('normalizeCategory', () => {
   it('trim, espaços colapsados e primeira letra maiúscula, resto preservado', () => {
@@ -16,5 +16,11 @@ describe('categoryKey', () => {
     expect(categoryKey('Alimentação')).toBe(categoryKey(' alimentacao '));
     expect(categoryKey(' ALIMENTAÇÃO ')).toBe('alimentacao');
     expect(categoryKey('Mercado')).toBe(categoryKey('mercado'));
+  });
+});
+
+describe('collectCategories', () => {
+  it('remove duplicatas por chave, mantém a primeira grafia, ordena e ignora vazias', () => {
+    expect(collectCategories(['Mercado', 'mercado', ' Lazer ', ''])).toEqual(['Lazer', 'Mercado']);
   });
 });
