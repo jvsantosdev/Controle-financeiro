@@ -3,6 +3,7 @@ import {
   budgetMonthDate,
   budgetMonthRange,
   dateInputToISO,
+  dayRangeSP,
   lastMonthsSP,
   monthRangeSP,
   parseMonthParam,
@@ -29,6 +30,14 @@ describe('monthRangeSP', () => {
     const { start, end } = monthRangeSP(new Date('2026-12-31T20:00:00Z'));
     expect(start.toISOString()).toBe('2026-12-01T03:00:00.000Z');
     expect(end.toISOString()).toBe('2027-01-01T03:00:00.000Z');
+  });
+});
+
+describe('dayRangeSP', () => {
+  it('02:00 UTC ainda é o dia anterior em Brasília; fim exclusivo', () => {
+    const { start, end } = dayRangeSP(new Date('2026-12-02T02:00:00Z'));
+    expect(start.toISOString()).toBe('2026-12-01T03:00:00.000Z');
+    expect(end.toISOString()).toBe('2026-12-02T03:00:00.000Z');
   });
 });
 

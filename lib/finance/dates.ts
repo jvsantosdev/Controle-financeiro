@@ -51,6 +51,20 @@ export function monthRangeSP(ref: Date): { start: Date; end: Date } {
   return { start: startOfMonthSP(year, month - 1), end: startOfMonthSP(year, month) };
 }
 
+/** Instante UTC da meia-noite do dia `day` (pode transbordar) de `month` (0-11) em São Paulo. */
+function startOfDaySP(year: number, month: number, day: number): Date {
+  const guess = Date.UTC(year, month, day);
+  const first = guess - offsetMsSP(new Date(guess));
+  // Recalcula com o offset do próprio instante encontrado (seguro se houver horário de verão).
+  return new Date(guess - offsetMsSP(new Date(first)));
+}
+
+/** Limites do dia de `ref` em São Paulo; `end` exclusivo. */
+export function dayRangeSP(ref: Date): { start: Date; end: Date } {
+  const { year, month, day } = wallClockSP(ref);
+  return { start: startOfDaySP(year, month - 1, day), end: startOfDaySP(year, month - 1, day + 1) };
+}
+
 /** Os `n` meses terminando no mês de `ref` (em São Paulo), do mais antigo ao atual. */
 export function lastMonthsSP(
   ref: Date,
