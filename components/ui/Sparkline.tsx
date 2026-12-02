@@ -10,7 +10,7 @@ export default function Sparkline({ values, className }: { values: number[]; cla
   const path = sparklinePath(values, W, H - 6);
   if (!path) return null;
   return (
-    <svg className={className} viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Evolução do saldo" preserveAspectRatio="none">
+    <svg className={className} viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Resultado líquido por mês" preserveAspectRatio="none">
       <defs>
         <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="var(--pos)" stopOpacity="0.35" />

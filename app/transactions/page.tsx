@@ -131,7 +131,7 @@ export default function TransactionsPage() {
         ) : transactions.length === 0 ? (
           <div className="p-16 text-center">
             <div className="w-12 h-12 rounded-[14px] bg-chip text-mute text-2xl flex items-center justify-center mx-auto mb-3">
-              📝
+              <Icon name="file" className="h-6 w-6" />
             </div>
             <p className="text-base font-semibold text-ink mb-1">
               Nenhuma transação encontrada
@@ -209,15 +209,17 @@ export default function TransactionsPage() {
                             href={`/transactions/${transaction.id}`}
                             className="p-1.5 rounded-lg text-mute hover:text-gold hover:bg-chip transition-colors"
                             title="Editar"
+                            aria-label="Editar"
                           >
-                            ✏️
+                            <Icon name="edit" className="h-4 w-4" />
                           </Link>
                           <button
                             onClick={() => handleDelete(transaction.id)}
                             className="p-1.5 rounded-lg text-mute hover:text-gold hover:bg-chip transition-colors"
                             title="Excluir"
+                            aria-label="Excluir"
                           >
-                            🗑️
+                            <Icon name="trash" className="h-4 w-4" />
                           </button>
                         </div>
                       </td>

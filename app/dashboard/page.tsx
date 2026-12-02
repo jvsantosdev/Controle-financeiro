@@ -98,7 +98,7 @@ export default function DashboardPage() {
                     }`}
                   >
                     {delta.direction === 'down' ? '▼' : delta.direction === 'up' ? '▲' : '■'}{' '}
-                    {Math.abs(delta.pct).toLocaleString('pt-BR')}% vs. mês anterior
+                    {Math.abs(delta.pct).toLocaleString('pt-BR')}% resultado do mês vs. anterior
                   </span>
                 )}
                 <span className="text-xs text-mute">Patrimônio líquido em caixa</span>

@@ -310,11 +310,14 @@ export default function CardsPage() {
             return (
               <div
                 key={method.id}
-                className={`p-6 rounded-[14px] border transition-all relative overflow-hidden group shadow-xs ${
-                  isCredit
-                    ? ' text-page border-line/80'
-                    : 'bg-card border-line/80 text-ink '
+                className={`p-6 rounded-[14px] border transition-all relative overflow-hidden group shadow-xs border-line/80 text-ink ${
+                  isCredit ? '' : 'bg-card'
                 }`}
+                style={
+                  isCredit
+                    ? { background: 'linear-gradient(135deg, var(--card-art-from), var(--card-art-to))' }
+                    : undefined
+                }
               >
                 <div className="flex items-start justify-between mb-8">
                   <div>
@@ -335,7 +338,7 @@ export default function CardsPage() {
                 </div>
 
                 <div className="flex items-center justify-between text-xs font-mono mb-4">
-                  <span className={isCredit ? 'text-mute' : 'text-mute'}>
+                  <span className="text-mute">
                     {method.lastFourDigits ? `•••• •••• •••• ${method.lastFourDigits}` : 'Sem número'}
                   </span>
                 </div>

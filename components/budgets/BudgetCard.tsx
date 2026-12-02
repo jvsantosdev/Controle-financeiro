@@ -23,11 +23,12 @@ export default function BudgetCard({ budget, onEdit, onDelete }: BudgetCardProps
   const barColor = isOver
     ? 'bg-gold'
     : isWarning
-    ? 'bg-gold'
+    ? 'bg-gold/60'
     : 'bg-pos';
 
+  // Estourado: selo cheio em dourado; atenção: só texto dourado.
   const badgeColor = isOver
-    ? 'bg-chip text-gold border border-line/60'
+    ? 'bg-gold text-page border border-gold'
     : isWarning
     ? 'bg-chip text-gold border border-line/60'
     : 'bg-chip text-pos border border-line/60';

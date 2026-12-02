@@ -26,9 +26,12 @@ const CustomTooltip = ({ active, payload }: CustomTooltipProps) => {
   if (active && payload && payload.length) {
     const data = payload[0].payload;
     return (
-      <div className="bg-ink text-page p-3 rounded-[14px] shadow-xl border border-line backdrop-blur-sm text-xs">
-        <p className="font-semibold text-mute">{data.name}</p>
-        <p className="font-mono font-medium mt-0.5" style={{ color: data.color }}>
+      <div className="bg-card text-ink p-3 rounded-[14px] shadow-xl border border-line backdrop-blur-sm text-xs">
+        <p className="font-semibold text-ink flex items-center gap-1.5">
+          <span className="inline-block h-2 w-2 rounded-full" style={{ background: data.color }} aria-hidden="true" />
+          {data.name}
+        </p>
+        <p className="font-mono font-medium mt-0.5 text-ink">
           {formatCurrency(data.value)}
         </p>
       </div>

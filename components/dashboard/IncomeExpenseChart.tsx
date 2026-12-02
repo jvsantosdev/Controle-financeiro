@@ -18,7 +18,7 @@ interface CustomTooltipProps {
 const CustomTooltip = ({ active, payload, label }: CustomTooltipProps) => {
   if (active && payload && payload.length) {
     return (
-      <div className="bg-ink text-page p-3.5 rounded-[14px] shadow-xl border border-line backdrop-blur-sm text-xs">
+      <div className="bg-card text-ink p-3.5 rounded-[14px] shadow-xl border border-line backdrop-blur-sm text-xs">
         <p className="font-medium mb-2 text-mute">{label}</p>
         <div className="space-y-1">
           {payload.map((entry, index) => (
