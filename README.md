@@ -71,25 +71,33 @@ Deploy automático na Vercel a cada push, com as variáveis `DATABASE_URL`, `NEX
 
 O build (`npm run build`, via `scripts/vercel-build.mjs`) roda `prisma generate`, depois `prisma migrate deploy` **somente** quando `VERCEL_ENV=production`, e por fim `next build`. Previews e builds locais nunca migram o banco.
 
-A migração inicial (`0_init`) representa o schema que já existe no Neon. Para o Prisma tratá-la como aplicada, sem rodar nada no banco, o João executa por conta própria:
+A migração inicial (`0_init`) representa o schema que já existe no Neon. Para o Prisma tratá-la como aplicada, sem rodar nada no banco, o João executa por conta própria, **antes do merge** (o merge na `main` é o deploy de produção, e o build de produção passa a rodar `migrate deploy`).
+
+Use a URL do Neon **sem** `-pooler` (conexão direta) em `$NEON_DIRECT`. O `schema.prisma` declara `directUrl = env("DIRECT_URL")`, e os comandos `migrate` do Prisma usam essa variável. Como a CLI carrega o `.env` local mas não sobrescreve variáveis já definidas no shell, é preciso definir **as duas** na linha de comando; senão o comando lê o `DIRECT_URL` do `.env` e age no banco local (ou falha com P1012), e o Neon nunca é baselinado (o primeiro `migrate deploy` em produção falharia com P3005).
 
 ```bash
-# 1. Conferir se o schema do Neon bate com o schema.prisma (esperado: diff vazio)
-npx prisma migrate diff --from-url $NEON --to-schema-datamodel prisma/schema.prisma --script
+# 1. Conferir o schema do Neon contra o schema ANTERIOR a esta feature
+git show main:prisma/schema.prisma > /tmp/schema-main.prisma
+npx prisma migrate diff --from-url $NEON_DIRECT --to-schema-datamodel /tmp/schema-main.prisma --script
+# esperado: diff vazio
 
 # 2. Marcar a migração inicial como já aplicada
-DATABASE_URL=$NEON npx prisma migrate resolve --applied 0_init
+DATABASE_URL=$NEON_DIRECT DIRECT_URL=$NEON_DIRECT npx prisma migrate resolve --applied 0_init
 ```
+
+(Com o schema desta feature, o diff do passo 1 mostraria só a coluna `purchaseTime` e a tabela `PrintReading`, que a migração seguinte cria.)
 
 Depois disso, `prisma migrate deploy` aplica apenas migrações novas.
 
-### Antes do primeiro deploy do branch `feat/leitura-de-print`
+### Checklist antes do merge do branch `feat/leitura-de-print`
 
-1. Rodar os dois comandos do baseline acima (diff e `migrate resolve --applied 0_init`) **antes** do primeiro deploy: o build de produção passa a rodar `migrate deploy`.
+1. Rodar os dois comandos do baseline acima (diff e `migrate resolve --applied 0_init`).
 2. Cadastrar na Vercel:
    - `GEMINI_API_KEY`;
    - `DIRECT_URL`: a URL do Neon **sem** `-pooler` (as migrações precisam de conexão direta);
-   - opcionalmente `GEMINI_MODEL` e `PRINT_DAILY_GLOBAL_LIMIT`.
+   - opcionalmente `GEMINI_MODEL` e `PRINT_DAILY_GLOBAL_LIMIT` (padrão: 200 leituras por dia no total; cada usuário tem 20 por dia).
+3. Conferir que o projeto da Vercel **não** tem um *Build Command* personalizado sobrescrevendo `npm run build`; senão a migração nunca roda.
+4. Evitar abrir Preview deploys deste branch apontando para o banco de produção: as colunas novas só existem depois que a produção migrar, então o Preview quebraria até lá.
 
 ## Segurança
 
