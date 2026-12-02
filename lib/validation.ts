@@ -76,3 +76,30 @@ export function parseCurrencyToCents(value: string): number {
 export function getZodErrorMessage(error: z.ZodError): string {
   return error.issues[0]?.message || 'Dados inválidos';
 }
+
+const realDate = (value: string) => {
+  const dt = new Date(`${value}T00:00:00.000Z`);
+  return !Number.isNaN(dt.getTime()) && dt.toISOString().slice(0, 10) === value;
+};
+
+export const printConfirmItemSchema = z.object({
+  description: z.string().trim().min(1, 'Descrição é obrigatória'),
+  amount: z.number().int().positive('Valor deve ser positivo'),
+  date: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, 'Data inválida')
+    .refine(realDate, 'Data inválida'),
+  time: z
+    .string()
+    .regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Horário inválido')
+    .nullish(),
+  type: z.enum(['INCOME', 'EXPENSE']),
+  category: z.string().trim().min(1, 'Categoria é obrigatória').transform(normalizeCategory),
+  status: z.enum(['PAID', 'PENDING']),
+  paymentMethodId: z.string().nullish(),
+  force: z.boolean().optional(),
+});
+
+export const printConfirmSchema = z.object({
+  items: z.array(printConfirmItemSchema).min(1, 'Nenhum item para importar').max(200, 'Máximo de 200 itens'),
+});
