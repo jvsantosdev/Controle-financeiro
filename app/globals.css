@@ -1,24 +1,60 @@
 @import "tailwindcss";
 
+/* `dark:` segue a classe .dark (next-themes), não o tema do sistema operacional. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Tema claro (padrão). Todas as telas usam só estes tokens. */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --page: #f1ecdf;
+  --side: #e7e0ce;
+  --card: #faf6ea;
+  --ink: #1d2820;
+  --mute: #566052;
+  --line: #d9d1bb;
+  --gold: #855608;
+  --pos: #2d6535;
+  --chip: #e6dfca;
+  --card-art-from: #e8dfc6;
+  --card-art-to: #d8cca8;
 }
 
 .dark {
-  --background: #0a0a0a;
-  --foreground: #ededed;
+  --page: #1d2820;
+  --side: #16201a;
+  --card: #243228;
+  --ink: #ece5d3;
+  --mute: #9aa595;
+  --line: #33443a;
+  --gold: #d9a441;
+  --pos: #8fbf8a;
+  --chip: #2c3d31;
+  --card-art-from: #2f4637;
+  --card-art-to: #1a271e;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-page: var(--page);
+  --color-side: var(--side);
+  --color-card: var(--card);
+  --color-ink: var(--ink);
+  --color-mute: var(--mute);
+  --color-line: var(--line);
+  --color-gold: var(--gold);
+  --color-pos: var(--pos);
+  --color-chip: var(--chip);
+  --font-sans: var(--font-dm-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-newsreader), Georgia, serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, monospace;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+  background: var(--page);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
 }
