@@ -47,16 +47,16 @@ export default function RegisterPage() {
   return (
     <div>
       <div className="mb-6 text-center">
-        <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+        <h1 className="text-2xl font-serif font-medium tracking-tight text-ink">
           Criar nova conta
         </h1>
-        <p className="text-sm text-slate-500 dark:text-slate-400 mt-1.5">
+        <p className="text-sm text-mute mt-1.5">
           Comece a organizar suas finanças em menos de um minuto
         </p>
       </div>
 
       {error && (
-        <div className="mb-5 p-3.5 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/60 text-rose-800 dark:text-rose-300 rounded-xl text-sm">
+        <div className="mb-5 p-3.5 bg-chip border border-line text-gold rounded-xl text-sm">
           {error}
         </div>
       )}
@@ -65,7 +65,7 @@ export default function RegisterPage() {
         <div>
           <label
             htmlFor="name"
-            className="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5"
+            className="block text-xs font-semibold uppercase tracking-wider text-mute mb-1.5"
           >
             Nome completo
           </label>
@@ -74,7 +74,7 @@ export default function RegisterPage() {
             id="name"
             value={name}
             onChange={(e) => setName(e.target.value)}
-            className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/50 text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 text-sm focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 outline-none transition-all"
+            className="w-full px-3.5 py-2.5 rounded-xl border border-line bg-page/50 text-ink placeholder-mute text-sm focus:ring-2 focus:ring-gold/20 focus:border-gold outline-none transition-all"
             placeholder="Seu nome"
             required
             autoComplete="name"
@@ -84,7 +84,7 @@ export default function RegisterPage() {
         <div>
           <label
             htmlFor="email"
-            className="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5"
+            className="block text-xs font-semibold uppercase tracking-wider text-mute mb-1.5"
           >
             E-mail
           </label>
@@ -93,7 +93,7 @@ export default function RegisterPage() {
             id="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/50 text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 text-sm focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 outline-none transition-all"
+            className="w-full px-3.5 py-2.5 rounded-xl border border-line bg-page/50 text-ink placeholder-mute text-sm focus:ring-2 focus:ring-gold/20 focus:border-gold outline-none transition-all"
             placeholder="seu@email.com"
             required
             autoComplete="email"
@@ -103,7 +103,7 @@ export default function RegisterPage() {
         <div>
           <label
             htmlFor="password"
-            className="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5"
+            className="block text-xs font-semibold uppercase tracking-wider text-mute mb-1.5"
           >
             Senha (mínimo 6 dígitos)
           </label>
@@ -112,7 +112,7 @@ export default function RegisterPage() {
             id="password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/50 text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 text-sm focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 outline-none transition-all"
+            className="w-full px-3.5 py-2.5 rounded-xl border border-line bg-page/50 text-ink placeholder-mute text-sm focus:ring-2 focus:ring-gold/20 focus:border-gold outline-none transition-all"
             placeholder="••••••••"
             required
             minLength={6}
@@ -123,17 +123,17 @@ export default function RegisterPage() {
         <button
           type="submit"
           disabled={loading}
-          className="w-full mt-2 py-3 px-4 rounded-xl font-semibold text-sm bg-emerald-500 hover:bg-emerald-400 text-slate-950 shadow-md shadow-emerald-500/20 transition-all disabled:opacity-60 disabled:cursor-not-allowed"
+          className="w-full mt-2 py-3 px-4 rounded-xl font-semibold text-sm bg-ink hover:opacity-90 text-page shadow-md transition-all disabled:opacity-60 disabled:cursor-not-allowed"
         >
           {loading ? 'Criando conta...' : 'Cadastrar gratuitamente'}
         </button>
       </form>
 
-      <p className="mt-6 text-center text-xs text-slate-500 dark:text-slate-400">
+      <p className="mt-6 text-center text-xs text-mute">
         Já possui uma conta?{' '}
         <Link
           href="/login"
-          className="font-semibold text-emerald-600 dark:text-emerald-400 hover:underline underline-offset-4"
+          className="font-semibold text-pos hover:underline underline-offset-4"
         >
           Fazer login
         </Link>
