@@ -27,8 +27,9 @@ describe('limite diário de leituras de print', () => {
     for (let i = 1; i < 20; i++) await consumePrintReading(u.id, NOW);
     await expect(consumePrintReading(u.id, NOW)).rejects.toMatchObject({
       status: 429,
-      message: expect.stringContaining('20 prints hoje'),
+      message: 'Você já leu 20 prints hoje. Tente amanhã.',
     });
+    expect(await prisma.printReading.count()).toBe(20);
   });
 
   it('leitura de ontem não conta e outro usuário não é afetado', async () => {
@@ -53,5 +54,6 @@ describe('limite diário de leituras de print', () => {
     const msg = 'A leitura de prints atingiu o limite de hoje. Tente amanhã.';
     await expect(consumePrintReading(a.id, NOW)).rejects.toMatchObject({ status: 429, message: msg });
     await expect(consumePrintReading(b.id, NOW)).rejects.toMatchObject({ status: 429, message: msg });
+    expect(await prisma.printReading.count()).toBe(3); // 1 de ontem + 2 de hoje; as rejeitadas não gravam
   });
 });

@@ -21,7 +21,7 @@ export async function consumePrintReading(
 
   const userCount = await prisma.printReading.count({ where: { userId, createdAt: today } });
   if (userCount >= PRINT_USER_DAILY_LIMIT) {
-    throw new HttpError(429, `Você atingiu o limite de ${PRINT_USER_DAILY_LIMIT} prints hoje. Tente amanhã.`);
+    throw new HttpError(429, `Você já leu ${PRINT_USER_DAILY_LIMIT} prints hoje. Tente amanhã.`);
   }
   const globalCount = await prisma.printReading.count({ where: { createdAt: today } });
   if (globalCount >= printGlobalDailyLimit()) {
