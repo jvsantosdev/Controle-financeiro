@@ -145,20 +145,20 @@ export default function TransactionForm({
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
       {error && (
-        <div className="p-4 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/60 text-rose-800 dark:text-rose-300 rounded-2xl text-xs">
+        <div className="p-4 bg-chip border border-line text-gold rounded-[14px] text-xs">
           {error}
         </div>
       )}
 
       {/* Type Selector (Tabs) */}
-      <div className="flex rounded-2xl p-1 bg-slate-100 dark:bg-slate-950/60 max-w-sm">
+      <div className="flex rounded-[14px] p-1 bg-chip max-w-sm">
         <button
           type="button"
           onClick={() => setFormData((prev) => ({ ...prev, type: 'EXPENSE' }))}
           className={`flex-1 py-2 text-xs font-semibold rounded-xl transition-all ${
             formData.type === 'EXPENSE'
-              ? 'bg-rose-500 text-white shadow-xs'
-              : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+              ? 'bg-gold text-page shadow-xs'
+              : 'text-mute hover:text-ink '
           }`}
         >
           Despesa
@@ -168,8 +168,8 @@ export default function TransactionForm({
           onClick={() => setFormData((prev) => ({ ...prev, type: 'INCOME' }))}
           className={`flex-1 py-2 text-xs font-semibold rounded-xl transition-all ${
             formData.type === 'INCOME'
-              ? 'bg-emerald-500 text-slate-950 shadow-xs'
-              : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+              ? 'bg-pos text-page shadow-xs'
+              : 'text-mute hover:text-ink '
           }`}
         >
           Receita
@@ -178,7 +178,7 @@ export default function TransactionForm({
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
         <div>
-          <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
+          <label className="block text-xs font-semibold uppercase tracking-wider text-mute mb-1.5">
             Descrição *
           </label>
           <input
@@ -186,18 +186,18 @@ export default function TransactionForm({
             name="description"
             value={formData.description}
             onChange={handleChange}
-            className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 text-sm focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 outline-none transition-all"
+            className="w-full px-3.5 py-2.5 rounded-xl border border-line bg-card text-ink placeholder-mute text-sm focus:ring-2 focus:ring-gold/20 focus:border-gold outline-none transition-all"
             placeholder="Ex: Supermercado, Aluguel, Salário"
             required
           />
         </div>
 
         <div>
-          <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
+          <label className="block text-xs font-semibold uppercase tracking-wider text-mute mb-1.5">
             Valor (R$) *
           </label>
           <div className="relative">
-            <span className="absolute left-3.5 top-2.5 text-slate-400 text-sm font-semibold">
+            <span className="absolute left-3.5 top-2.5 text-mute text-sm font-semibold">
               R$
             </span>
             <input
@@ -205,7 +205,7 @@ export default function TransactionForm({
               name="amount"
               value={formData.amount}
               onChange={handleChange}
-              className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 text-sm font-semibold focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 outline-none transition-all"
+              className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-line bg-card text-ink placeholder-mute text-sm font-semibold focus:ring-2 focus:ring-gold/20 focus:border-gold outline-none transition-all"
               placeholder="0,00"
               required
             />
@@ -213,14 +213,14 @@ export default function TransactionForm({
         </div>
 
         <div>
-          <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
+          <label className="block text-xs font-semibold uppercase tracking-wider text-mute mb-1.5">
             Categoria *
           </label>
           <select
             name="category"
             value={formData.category}
             onChange={handleChange}
-            className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-900 dark:text-white text-sm focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 outline-none transition-all"
+            className="w-full px-3.5 py-2.5 rounded-xl border border-line bg-card text-ink text-sm focus:ring-2 focus:ring-gold/20 focus:border-gold outline-none transition-all"
             required
           >
             <option value="">Selecione uma categoria...</option>
@@ -233,7 +233,7 @@ export default function TransactionForm({
         </div>
 
         <div>
-          <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
+          <label className="block text-xs font-semibold uppercase tracking-wider text-mute mb-1.5">
             Data *
           </label>
           <input
@@ -241,20 +241,20 @@ export default function TransactionForm({
             name="date"
             value={formData.date}
             onChange={handleChange}
-            className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-900 dark:text-white text-sm focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 outline-none transition-all"
+            className="w-full px-3.5 py-2.5 rounded-xl border border-line bg-card text-ink text-sm focus:ring-2 focus:ring-gold/20 focus:border-gold outline-none transition-all"
             required
           />
         </div>
 
         <div>
-          <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
+          <label className="block text-xs font-semibold uppercase tracking-wider text-mute mb-1.5">
             Método de Pagamento
           </label>
           <select
             name="paymentMethodId"
             value={formData.paymentMethodId}
             onChange={handleChange}
-            className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-900 dark:text-white text-sm focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 outline-none transition-all"
+            className="w-full px-3.5 py-2.5 rounded-xl border border-line bg-card text-ink text-sm focus:ring-2 focus:ring-gold/20 focus:border-gold outline-none transition-all"
             disabled={fetchingPaymentMethods}
           >
             <option value="">Nenhum (Dinheiro / Direto)</option>
@@ -271,14 +271,14 @@ export default function TransactionForm({
         </div>
 
         <div>
-          <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
+          <label className="block text-xs font-semibold uppercase tracking-wider text-mute mb-1.5">
             Status
           </label>
           <select
             name="status"
             value={formData.status}
             onChange={handleChange}
-            className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-900 dark:text-white text-sm focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 outline-none transition-all"
+            className="w-full px-3.5 py-2.5 rounded-xl border border-line bg-card text-ink text-sm focus:ring-2 focus:ring-gold/20 focus:border-gold outline-none transition-all"
           >
             <option value="PAID">Pago / Concluído</option>
             <option value="PENDING">Pendente</option>
@@ -287,31 +287,31 @@ export default function TransactionForm({
       </div>
 
       <div>
-        <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
+        <label className="block text-xs font-semibold uppercase tracking-wider text-mute mb-1.5">
           Observações adicionais (opcional)
         </label>
         <textarea
           name="notes"
           value={formData.notes}
           onChange={handleChange}
-          className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 text-sm focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 outline-none transition-all"
+          className="w-full px-3.5 py-2.5 rounded-xl border border-line bg-card text-ink placeholder-mute text-sm focus:ring-2 focus:ring-gold/20 focus:border-gold outline-none transition-all"
           rows={3}
           placeholder="Ex: Parcela 2 de 5, compra reembolsável..."
         />
       </div>
 
-      <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-100 dark:border-slate-800">
+      <div className="flex items-center justify-end gap-3 pt-3 border-t border-line">
         <button
           type="button"
           onClick={() => router.back()}
-          className="px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800/80 text-xs font-semibold transition-colors"
+          className="px-4 py-2.5 rounded-xl border border-line text-mute hover:bg-page text-xs font-semibold transition-colors"
         >
           Cancelar
         </button>
         <button
           type="submit"
           disabled={loading}
-          className="px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-semibold shadow-sm shadow-emerald-500/20 transition-all disabled:opacity-50"
+          className="px-5 py-2.5 rounded-xl bg-ink hover:opacity-90 text-page text-xs font-semibold shadow-sm transition-all disabled:opacity-50"
         >
           {loading
             ? 'Salvando...'

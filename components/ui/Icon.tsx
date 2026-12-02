@@ -15,7 +15,10 @@ export type IconName =
   | 'menu'
   | 'close'
   | 'logout'
-  | 'clock';
+  | 'clock'
+  | 'edit'
+  | 'trash'
+  | 'file';
 
 const PATHS: Record<IconName, React.ReactNode> = {
   cart: <path d="M4 5h2l2 10h9l2-7H7" />,
@@ -63,6 +66,14 @@ const PATHS: Record<IconName, React.ReactNode> = {
   menu: <path d="M4 7h16M4 12h16M4 17h16" />,
   close: <path d="M6 6l12 12M18 6L6 18" />,
   logout: <path d="M10 5H6a1 1 0 00-1 1v12a1 1 0 001 1h4m5-4l4-4m0 0l-4-4m4 4H9" />,
+  edit: <path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4" />,
+  trash: <path d="M5 7h14M10 11v6m4-6v6M6 7l1 12h10l1-12M9 7V4h6v3" />,
+  file: (
+    <>
+      <path d="M6 3h8l4 4v14H6V3z" />
+      <path d="M14 3v4h4M9 12h6M9 16h6" />
+    </>
+  ),
   clock: (
     <>
       <circle cx="12" cy="12" r="9" />
