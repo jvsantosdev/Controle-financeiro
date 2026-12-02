@@ -3,6 +3,7 @@
 import { useState, useRef } from 'react';
 import AppShell from '@/components/layout/AppShell';
 import { formatCurrency, formatDatePtBR } from '@/lib/validation';
+import PrintImport from '@/components/import/PrintImport';
 
 interface CSVPreviewRow {
   row: number;
@@ -31,6 +32,7 @@ interface CSVImportResult {
 }
 
 export default function ImportPage() {
+  const [tab, setTab] = useState<'csv' | 'print'>('csv');
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<CSVImportResult | null>(null);
   const [loading, setLoading] = useState(false);
@@ -135,11 +137,13 @@ export default function ImportPage() {
             Importar extrato bancário
           </h1>
           <p className="text-sm sm:text-base text-slate-500 dark:text-slate-400 mt-1">
-            Envie sua planilha CSV para sincronizar dezenas de transações de uma só vez.
+            {tab === 'csv'
+              ? 'Envie sua planilha CSV para sincronizar dezenas de transações de uma só vez.'
+              : 'Envie um print do extrato ou do app do banco e confira os lançamentos antes de gravar.'}
           </p>
         </div>
 
-        <button
+        {tab === 'csv' && <button
           onClick={handleDownloadTemplate}
           className="inline-flex items-center gap-2 self-start sm:self-auto px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800/80 text-xs font-semibold text-slate-700 dark:text-slate-200 transition-all shadow-xs"
         >
@@ -147,8 +151,31 @@ export default function ImportPage() {
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
           </svg>
           Baixar modelo CSV
-        </button>
+        </button>}
       </div>
+
+      {/* Tabs */}
+      <div role="tablist" className="inline-flex p-1 mb-6 rounded-xl bg-slate-100 dark:bg-slate-800/60">
+        {([['csv', 'Arquivo CSV'], ['print', 'Ler print (IA)']] as const).map(([key, label]) => (
+          <button
+            key={key}
+            role="tab"
+            aria-selected={tab === key}
+            onClick={() => setTab(key)}
+            className={`px-4 py-2 rounded-lg text-xs font-semibold transition-all ${
+              tab === key
+                ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs'
+                : 'text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'
+            }`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {tab === 'print' && <PrintImport />}
+
+      {tab === 'csv' && (<>
 
       {/* Notifications */}
       {error && (
@@ -408,6 +435,7 @@ export default function ImportPage() {
           )}
         </div>
       )}
+      </>)}
     </AppShell>
   );
 }
