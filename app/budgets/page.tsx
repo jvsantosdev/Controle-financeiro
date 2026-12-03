@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import BudgetCard from '@/components/budgets/BudgetCard';
 import BudgetForm from '@/components/budgets/BudgetForm';
 import { formatCurrency } from '@/lib/validation';
+import Icon from '@/components/ui/Icon';
 import AppShell from '@/components/layout/AppShell';
 import { todayInputSP } from '@/lib/finance/dates';
 
@@ -142,10 +143,10 @@ export default function BudgetsPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+          <h1 className="text-2xl sm:text-3xl font-serif font-medium tracking-tight text-ink">
             Orçamentos Mensais
           </h1>
-          <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
+          <p className="text-sm text-mute mt-1">
             Defina limites máximos por categoria para economizar de forma consistente.
           </p>
         </div>
@@ -154,14 +155,14 @@ export default function BudgetsPage() {
             type="month"
             value={selectedMonth}
             onChange={(e) => setSelectedMonth(e.target.value)}
-            className="px-3.5 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-xs font-semibold text-slate-900 dark:text-white shadow-xs focus:ring-2 focus:ring-emerald-500 outline-none"
+            className="px-3.5 py-2 bg-card border border-line rounded-xl text-xs font-semibold text-ink shadow-xs focus:ring-2 focus:ring-gold outline-none"
           />
           <button
             onClick={() => {
               setEditingBudgetId(null);
               setShowForm(true);
             }}
-            className="inline-flex items-center gap-2 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-medium text-sm rounded-xl shadow-sm shadow-emerald-600/20 transition-all active:scale-[0.98]"
+            className="inline-flex items-center gap-2 px-4 py-2.5 bg-ink hover:opacity-90 text-page font-medium text-sm rounded-xl shadow-sm transition-all active:scale-[0.98]"
           >
             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 4v16m8-8H4" />
@@ -177,62 +178,62 @@ export default function BudgetsPage() {
           {[...Array(3)].map((_, i) => (
             <div
               key={i}
-              className="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200/80 dark:border-slate-800 animate-pulse h-32"
+              className="bg-card p-6 rounded-[14px] border border-line/80 animate-pulse h-32"
             />
           ))}
         </div>
       ) : error ? (
-        <div className="p-4 mb-8 bg-rose-50 text-rose-700 rounded-xl text-sm">{error}</div>
+        <div className="p-4 mb-8 bg-chip text-gold rounded-xl text-sm">{error}</div>
       ) : budgetSummary ? (
         <div className="grid grid-cols-1 md:grid-cols-3 gap-5 mb-8">
-          <div className="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-xs">
-            <span className="text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 block mb-2">
+          <div className="bg-card p-6 rounded-[14px] border border-line/80 shadow-xs">
+            <span className="text-xs font-semibold uppercase tracking-wider text-mute block mb-2">
               Teto Total Estipulado
             </span>
-            <p className="text-2xl sm:text-3xl font-extrabold text-blue-600 dark:text-blue-400">
+            <p className="text-2xl sm:text-3xl font-extrabold text-gold">
               {formatCurrency(budgetSummary.summary.totalLimit)}
             </p>
-            <p className="text-xs text-slate-400 dark:text-slate-500 mt-2">
+            <p className="text-xs text-mute mt-2">
               Distribuído em {budgetSummary.summary.budgetCount} categorias
             </p>
           </div>
 
-          <div className="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-xs">
-            <span className="text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 block mb-2">
+          <div className="bg-card p-6 rounded-[14px] border border-line/80 shadow-xs">
+            <span className="text-xs font-semibold uppercase tracking-wider text-mute block mb-2">
               Consumido no Mês
             </span>
-            <p className="text-2xl sm:text-3xl font-extrabold text-emerald-600 dark:text-emerald-400">
+            <p className="text-2xl sm:text-3xl font-extrabold text-pos">
               {formatCurrency(budgetSummary.summary.totalSpent)}
             </p>
-            <p className="text-xs text-slate-400 dark:text-slate-500 mt-2 capitalize">
+            <p className="text-xs text-mute mt-2 capitalize">
               Referente a {currentMonthName}
             </p>
           </div>
 
-          <div className="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-xs">
-            <span className="text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 block mb-2">
+          <div className="bg-card p-6 rounded-[14px] border border-line/80 shadow-xs">
+            <span className="text-xs font-semibold uppercase tracking-wider text-mute block mb-2">
               Consumo do Limite
             </span>
             <div className="flex items-center gap-3 mb-2">
-              <div className="flex-1 h-2.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+              <div className="flex-1 h-2.5 bg-chip rounded-full overflow-hidden">
                 <div
                   className={`h-full rounded-full transition-all duration-300 ${
                     budgetSummary.summary.overallProgress > 90
-                      ? 'bg-rose-500'
+                      ? 'bg-gold'
                       : budgetSummary.summary.overallProgress > 70
-                      ? 'bg-amber-500'
-                      : 'bg-emerald-500'
+                      ? 'bg-gold'
+                      : 'bg-pos'
                   }`}
                   style={{ width: `${Math.min(budgetSummary.summary.overallProgress, 100)}%` }}
                 />
               </div>
-              <span className="text-lg font-bold text-slate-900 dark:text-white">
+              <span className="text-lg font-bold text-ink">
                 {budgetSummary.summary.overallProgress}%
               </span>
             </div>
-            <p className="text-xs text-slate-400 dark:text-slate-500">
+            <p className="text-xs text-mute">
               {budgetSummary.summary.overallProgress >= 100
-                ? '⚠️ Limite global atingido'
+                ? 'Limite global atingido'
                 : 'Dentro da margem planejada'}
             </p>
           </div>
@@ -241,19 +242,19 @@ export default function BudgetsPage() {
 
       {/* Categories Grid */}
       {loading ? null : budgetSummary && budgetSummary.budgets.length === 0 ? (
-        <div className="bg-white dark:bg-slate-900 p-16 rounded-2xl border border-slate-200/80 dark:border-slate-800 text-center shadow-xs">
-          <div className="w-12 h-12 rounded-2xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 text-2xl flex items-center justify-center mx-auto mb-3">
-            📊
+        <div className="bg-card p-16 rounded-[14px] border border-line/80 text-center shadow-xs">
+          <div className="w-12 h-12 rounded-[14px] bg-chip text-gold flex items-center justify-center mx-auto mb-3">
+            <Icon name="pie" className="h-6 w-6" />
           </div>
-          <p className="text-base font-semibold text-slate-900 dark:text-white mb-1">
+          <p className="text-base font-semibold text-ink mb-1">
             Nenhum orçamento para este mês
           </p>
-          <p className="text-xs text-slate-400 dark:text-slate-500 max-w-sm mx-auto mb-5">
+          <p className="text-xs text-mute max-w-sm mx-auto mb-5">
             Crie limites para categorias como Alimentação, Transporte ou Lazer.
           </p>
           <button
             onClick={() => setShowForm(true)}
-            className="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold rounded-xl shadow-xs"
+            className="px-4 py-2.5 bg-ink hover:opacity-90 text-page text-xs font-semibold rounded-xl shadow-xs"
           >
             Criar primeiro orçamento
           </button>
@@ -273,10 +274,10 @@ export default function BudgetsPage() {
 
       {/* Modal / Form overlay */}
       {(showForm || editingBudgetId) && (
-        <div className="fixed inset-0 bg-slate-950/50 backdrop-blur-xs flex items-center justify-center p-4 z-50 animate-fade-in">
-          <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-xl max-w-md w-full border border-slate-200/80 dark:border-slate-800 p-6 sm:p-8">
-            <div className="flex justify-between items-center mb-6 pb-3 border-b border-slate-100 dark:border-slate-800">
-              <h2 className="text-lg font-bold text-slate-900 dark:text-white">
+        <div className="fixed inset-0 bg-ink/50 backdrop-blur-xs flex items-center justify-center p-4 z-50 animate-fade-in">
+          <div className="bg-card rounded-[14px] shadow-xl max-w-md w-full border border-line/80 p-6 sm:p-8">
+            <div className="flex justify-between items-center mb-6 pb-3 border-b border-line">
+              <h2 className="text-lg font-serif font-medium text-ink">
                 {editingBudgetId ? 'Editar Orçamento' : 'Novo Orçamento'}
               </h2>
               <button
@@ -284,9 +285,9 @@ export default function BudgetsPage() {
                   setShowForm(false);
                   setEditingBudgetId(null);
                 }}
-                className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                className="text-mute hover:text-mute"
               >
-                ✕
+                <Icon name="close" className="h-4 w-4" />
               </button>
             </div>
             <BudgetForm

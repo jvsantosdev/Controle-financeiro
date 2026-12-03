@@ -5,6 +5,7 @@ import { categoryKey } from '@/lib/finance/categories';
 import { formatCurrency, formatDatePtBR } from '@/lib/validation';
 import { resizeImageForUpload } from '@/lib/client/resize-image';
 import { parseMoneyToCents, formatCentsForInput } from '@/lib/client/money';
+import Icon from '@/components/ui/Icon';
 
 interface PrintItem {
   description: string;
@@ -45,7 +46,7 @@ const errMsg = (err: unknown) => (err instanceof Error ? err.message : 'Não foi
 
 const selectMin = ' min-w-[96px]';
 const inputClass =
-  'w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500/40';
+  'w-full px-2.5 py-1.5 rounded-lg border border-line bg-card text-xs text-ink focus:outline-none focus:ring-2 focus:ring-gold/40';
 
 export default function PrintImport() {
   const [file, setFile] = useState<File | null>(null);
@@ -178,21 +179,21 @@ export default function PrintImport() {
   return (
     <div>
       {error && (
-        <div className="p-4 mb-6 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/60 text-rose-800 dark:text-rose-300 rounded-2xl text-sm flex items-center justify-between">
+        <div className="p-4 mb-6 bg-chip border border-line text-gold rounded-[14px] text-sm flex items-center justify-between">
           <span>{error}</span>
-          <button onClick={() => setError(null)} className="text-rose-500 font-bold ml-4" aria-label="Fechar">✕</button>
+          <button onClick={() => setError(null)} className="text-gold font-bold ml-4" aria-label="Fechar"><Icon name="close" className="h-4 w-4" /></button>
         </div>
       )}
 
       {success && (
-        <div className="p-4 mb-6 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900/60 text-emerald-800 dark:text-emerald-300 rounded-2xl text-sm flex items-center justify-between">
+        <div className="p-4 mb-6 bg-chip border border-line text-pos rounded-[14px] text-sm flex items-center justify-between">
           <span>{success}</span>
-          <button onClick={() => setSuccess(null)} className="text-emerald-600 font-bold ml-4" aria-label="Fechar">✕</button>
+          <button onClick={() => setSuccess(null)} className="text-pos font-bold ml-4" aria-label="Fechar"><Icon name="close" className="h-4 w-4" /></button>
         </div>
       )}
 
-      <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/80 dark:border-slate-800 p-6 sm:p-8 mb-8 shadow-xs">
-        <div className="p-3.5 mb-5 rounded-xl bg-amber-50/60 dark:bg-amber-950/30 border border-amber-200/60 dark:border-amber-900/40 text-xs text-amber-800 dark:text-amber-300">
+      <div className="bg-card rounded-[14px] border border-line/80 p-6 sm:p-8 mb-8 shadow-xs">
+        <div className="p-3.5 mb-5 rounded-xl bg-chip/60 border border-line/60 text-xs text-gold">
           Enquanto usamos a camada gratuita do Google Gemini, o Google pode usar o conteúdo do print para melhorar os produtos dele. Não envie prints com dados que você não quer compartilhar.
         </div>
 
@@ -208,12 +209,12 @@ export default function PrintImport() {
             if (!reading) handleFileSelect(e.dataTransfer.files?.[0]);
           }}
           onClick={() => !reading && fileInputRef.current?.click()}
-          className={`border-2 border-dashed rounded-2xl p-8 text-center cursor-pointer transition-all ${
+          className={`border-2 border-dashed rounded-[14px] p-8 text-center cursor-pointer transition-all ${
             isDragging
-              ? 'border-emerald-500 bg-emerald-50/50 dark:bg-emerald-950/20'
+              ? 'border-pos bg-chip/50 '
               : file
-              ? 'border-emerald-500/50 bg-slate-50/50 dark:bg-slate-950/30'
-              : 'border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 bg-slate-50/30 dark:bg-slate-950/20'
+              ? 'border-pos/50 bg-page/50 '
+              : 'border-line hover:border-line bg-page/30 '
           }`}
         >
           <input
@@ -228,21 +229,21 @@ export default function PrintImport() {
           {file && previewUrl ? (
             <div className="flex flex-col items-center">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={previewUrl} alt="Miniatura do print" className="h-28 rounded-xl border border-slate-200 dark:border-slate-800 object-contain mb-3" />
-              <p className="font-semibold text-slate-900 dark:text-white text-base break-all">{file.name}</p>
-              <p className="text-xs text-slate-400 dark:text-slate-500 mt-1">
+              <img src={previewUrl} alt="Miniatura do print" className="h-28 rounded-xl border border-line object-contain mb-3" />
+              <p className="font-semibold text-ink text-base break-all">{file.name}</p>
+              <p className="text-xs text-mute mt-1">
                 {(file.size / 1024).toFixed(1)} KB • Clique para escolher outra imagem
               </p>
             </div>
           ) : (
             <div>
-              <div className="w-12 h-12 mx-auto mb-3 rounded-2xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 flex items-center justify-center text-xl">
-                🖼️
+              <div className="w-12 h-12 mx-auto mb-3 rounded-[14px] bg-chip text-pos flex items-center justify-center text-xl">
+                <Icon name="upload" className="h-6 w-6" />
               </div>
-              <p className="font-semibold text-slate-800 dark:text-slate-200 text-sm sm:text-base">
+              <p className="font-semibold text-ink text-sm sm:text-base">
                 Arraste o print ou clique para selecionar
               </p>
-              <p className="text-xs text-slate-400 dark:text-slate-500 mt-1">PNG, JPEG ou WEBP</p>
+              <p className="text-xs text-mute mt-1">PNG, JPEG ou WEBP</p>
             </div>
           )}
         </div>
@@ -251,12 +252,12 @@ export default function PrintImport() {
           <button
             onClick={handleRead}
             disabled={!file || reading || confirming}
-            className="px-5 py-2.5 rounded-xl text-xs font-semibold bg-slate-900 dark:bg-white text-white dark:text-slate-900 hover:bg-slate-800 dark:hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed transition-all"
+            className="px-5 py-2.5 rounded-xl text-xs font-semibold bg-ink text-page hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed transition-all"
           >
             {reading ? 'Lendo print...' : 'Ler print'}
           </button>
           {remainingToday !== null && (
-            <span className="text-xs text-slate-500 dark:text-slate-400">
+            <span className="text-xs text-mute">
               {remainingToday} leitura(s) restante(s) hoje
             </span>
           )}
@@ -266,13 +267,13 @@ export default function PrintImport() {
       {rows && (
         <div className="space-y-6">
           {warnings.length > 0 && (
-            <div className="bg-white dark:bg-slate-900 rounded-3xl border border-amber-200 dark:border-amber-900/60 p-6 shadow-xs">
-              <h3 className="font-bold text-base text-amber-700 dark:text-amber-400 mb-3">
+            <div className="bg-card rounded-[14px] border border-line p-6 shadow-xs">
+              <h3 className="font-bold text-base text-gold mb-3">
                 Avisos ({warnings.length})
               </h3>
               <div className="space-y-2">
                 {warnings.map((w, idx) => (
-                  <div key={idx} className="p-3 rounded-xl bg-amber-50/50 dark:bg-amber-950/30 border border-amber-200/60 dark:border-amber-900/40 text-xs font-semibold text-amber-800 dark:text-amber-300">
+                  <div key={idx} className="p-3 rounded-xl bg-chip/50 border border-line/60 text-xs font-semibold text-gold">
                     {w}
                   </div>
                 ))}
@@ -280,16 +281,16 @@ export default function PrintImport() {
             </div>
           )}
 
-          <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/80 dark:border-slate-800 overflow-hidden shadow-xs">
-            <div className="p-5 sm:p-6 border-b border-slate-100 dark:border-slate-800 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+          <div className="bg-card rounded-[14px] border border-line/80 overflow-hidden shadow-xs">
+            <div className="p-5 sm:p-6 border-b border-line flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
               <div>
-                <h3 className="font-bold text-base text-slate-900 dark:text-white">Confira antes de gravar</h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                <h3 className="font-bold text-base text-ink">Confira antes de gravar</h3>
+                <p className="text-xs text-mute mt-0.5">
                   {rows.length === 0 ? 'Nenhum lançamento encontrado no print.' : `${rows.length} linha(s) lida(s). Edite o que precisar.`}
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-3">
-                <label className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+                <label className="flex items-center gap-2 text-xs text-mute">
                   Status de todas
                   <select
                     aria-label="Status de todas as linhas"
@@ -305,7 +306,7 @@ export default function PrintImport() {
                     <option value="PENDING">Pendente</option>
                   </select>
                 </label>
-                <label className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+                <label className="flex items-center gap-2 text-xs text-mute">
                   Método de pagamento
                   <select
                     aria-label="Método de pagamento de todas as linhas"
@@ -333,7 +334,7 @@ export default function PrintImport() {
 
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
-                <thead className="bg-slate-50 dark:bg-slate-950/50 text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 border-b border-slate-100 dark:border-slate-800">
+                <thead className="bg-page text-xs font-semibold uppercase tracking-wider text-mute border-b border-line">
                   <tr>
                     <th className="py-3.5 px-4 w-10"><span className="sr-only">Incluir</span></th>
                     <th className="py-3.5 px-4">Data</th>
@@ -344,7 +345,7 @@ export default function PrintImport() {
                     <th className="py-3.5 px-4">Status</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-slate-700 dark:text-slate-300">
+                <tbody className="divide-y divide-line text-ink">
                   {rows.map((row) => {
                     const ignored = !!row.ignored;
                     const struck = row.duplicate && !row.checked;
@@ -353,8 +354,8 @@ export default function PrintImport() {
                         key={row.id}
                         className={`transition-colors ${
                           ignored
-                            ? 'bg-slate-50 dark:bg-slate-950/40 text-slate-400 dark:text-slate-600'
-                            : 'hover:bg-slate-50/60 dark:hover:bg-slate-800/40'
+                            ? 'bg-page text-mute '
+                            : 'hover:bg-page/60 '
                         }`}
                       >
                         <td className="py-3 px-4">
@@ -393,7 +394,7 @@ export default function PrintImport() {
                                 className={`${inputClass} ${struck ? 'line-through opacity-60' : ''}`}
                               />
                               {row.duplicate && (
-                                <span className="inline-block mt-1 text-xs font-medium text-amber-600 dark:text-amber-400">
+                                <span className="inline-block mt-1 text-xs font-medium text-gold">
                                   já lançado{row.checked ? ' (será lançado de novo)' : ''}
                                 </span>
                               )}
@@ -420,7 +421,7 @@ export default function PrintImport() {
                                 className={inputClass}
                               />
                               {row.isNewCategory && (
-                                <span className="px-2 py-0.5 rounded-md text-xs font-medium bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-400">
+                                <span className="px-2 py-0.5 rounded-md text-xs font-medium bg-chip text-gold">
                                   nova
                                 </span>
                               )}
@@ -442,7 +443,7 @@ export default function PrintImport() {
                             </select>
                           )}
                         </td>
-                        <td className={`py-3 px-4 text-right font-semibold whitespace-nowrap ${ignored ? '' : row.type === 'INCOME' ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`}>
+                        <td className={`py-3 px-4 text-right font-semibold whitespace-nowrap ${ignored ? '' : row.type === 'INCOME' ? 'text-pos ' : 'text-gold '}`}>
                           {ignored ? (
                             <span>{row.type === 'INCOME' ? '+' : '-'} {formatCurrency(row.amount)}</span>
                           ) : (
@@ -453,10 +454,10 @@ export default function PrintImport() {
                                 onChange={(e) => updateRow(row.id, { amountText: e.target.value })}
                                 aria-label="Valor"
                                 aria-invalid={parseMoneyToCents(row.amountText) === null}
-                                className={`${inputClass} min-w-[90px] text-right ${struck ? 'line-through opacity-60' : ''} ${parseMoneyToCents(row.amountText) === null ? 'border-rose-500' : ''}`}
+                                className={`${inputClass} min-w-[90px] text-right ${struck ? 'line-through opacity-60' : ''} ${parseMoneyToCents(row.amountText) === null ? 'border-gold' : ''}`}
                               />
                               {parseMoneyToCents(row.amountText) === null && (
-                                <span className="block mt-1 text-xs font-medium text-rose-600 dark:text-rose-400">Valor inválido</span>
+                                <span className="block mt-1 text-xs font-medium text-gold">Valor inválido</span>
                               )}
                             </div>
                           )}
@@ -481,11 +482,11 @@ export default function PrintImport() {
               </table>
             </div>
 
-            <div className="p-5 sm:p-6 border-t border-slate-100 dark:border-slate-800">
+            <div className="p-5 sm:p-6 border-t border-line">
               <button
                 onClick={handleConfirm}
                 disabled={selected.length === 0 || confirming || hasInvalid}
-                className="px-5 py-2.5 rounded-xl text-xs font-semibold bg-emerald-500 hover:bg-emerald-400 text-slate-950 shadow-sm shadow-emerald-500/20 disabled:opacity-40 disabled:cursor-not-allowed transition-all"
+                className="px-5 py-2.5 rounded-xl text-xs font-semibold bg-ink hover:opacity-90 text-page shadow-sm disabled:opacity-40 disabled:cursor-not-allowed transition-all"
               >
                 {confirming ? 'Importando transações...' : `Confirmar (${selected.length})`}
               </button>

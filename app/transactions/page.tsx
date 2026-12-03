@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { formatCurrency, formatDatePtBR } from '@/lib/validation';
+import Icon from '@/components/ui/Icon';
 import AppShell from '@/components/layout/AppShell';
 
 export default function TransactionsPage() {
@@ -61,16 +62,16 @@ export default function TransactionsPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+          <h1 className="text-2xl sm:text-3xl font-serif font-medium tracking-tight text-ink">
             Transações
           </h1>
-          <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
+          <p className="text-sm text-mute mt-1">
             Histórico completo de entradas, saídas e pagamentos.
           </p>
         </div>
         <Link
           href="/transactions/new"
-          className="inline-flex items-center gap-2 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-medium text-sm rounded-xl shadow-sm shadow-emerald-600/20 transition-all active:scale-[0.98]"
+          className="inline-flex items-center gap-2 px-4 py-2.5 bg-ink hover:opacity-90 text-page font-medium text-sm rounded-xl shadow-sm transition-all active:scale-[0.98]"
         >
           <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 4v16m8-8H4" />
@@ -80,16 +81,16 @@ export default function TransactionsPage() {
       </div>
 
       {/* Filters Bar */}
-      <div className="bg-white dark:bg-slate-900 p-4 sm:p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-xs mb-6">
+      <div className="bg-card p-4 sm:p-5 rounded-[14px] border border-line/80 shadow-xs mb-6">
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-4">
           <div className="flex-1">
-            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-1.5">
+            <label className="block text-xs font-semibold uppercase tracking-wider text-mute mb-1.5">
               Tipo
             </label>
             <select
               value={filters.type}
               onChange={(e) => setFilters({ ...filters, type: e.target.value })}
-              className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 text-slate-900 dark:text-white"
+              className="w-full px-3.5 py-2.5 bg-page border border-line rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-gold text-ink"
             >
               <option value="">Todos os tipos</option>
               <option value="INCOME">Receitas (+)</option>
@@ -98,13 +99,13 @@ export default function TransactionsPage() {
           </div>
 
           <div className="flex-1">
-            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-1.5">
+            <label className="block text-xs font-semibold uppercase tracking-wider text-mute mb-1.5">
               Categoria
             </label>
             <select
               value={filters.category}
               onChange={(e) => setFilters({ ...filters, category: e.target.value })}
-              className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 text-slate-900 dark:text-white"
+              className="w-full px-3.5 py-2.5 bg-page border border-line rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-gold text-ink"
             >
               <option value="">Todas as categorias</option>
               {categories.map((cat: any) => (
@@ -118,29 +119,29 @@ export default function TransactionsPage() {
       </div>
 
       {/* Transactions Table Card */}
-      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-xs overflow-hidden">
+      <div className="bg-card rounded-[14px] border border-line/80 shadow-xs overflow-hidden">
         {loading ? (
-          <div className="p-12 text-center text-sm text-slate-400 dark:text-slate-500 animate-pulse">
+          <div className="p-12 text-center text-sm text-mute animate-pulse">
             Carregando transações...
           </div>
         ) : error ? (
-          <div className="p-6 text-sm text-rose-600 dark:text-rose-400 bg-rose-50/50 dark:bg-rose-950/30">
+          <div className="p-6 text-sm text-gold bg-chip/50">
             {error}
           </div>
         ) : transactions.length === 0 ? (
           <div className="p-16 text-center">
-            <div className="w-12 h-12 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-400 text-2xl flex items-center justify-center mx-auto mb-3">
-              📝
+            <div className="w-12 h-12 rounded-[14px] bg-chip text-mute text-2xl flex items-center justify-center mx-auto mb-3">
+              <Icon name="file" className="h-6 w-6" />
             </div>
-            <p className="text-base font-semibold text-slate-800 dark:text-slate-200 mb-1">
+            <p className="text-base font-semibold text-ink mb-1">
               Nenhuma transação encontrada
             </p>
-            <p className="text-xs text-slate-400 dark:text-slate-500 max-w-sm mx-auto mb-5">
+            <p className="text-xs text-mute max-w-sm mx-auto mb-5">
               Comece cadastrando suas primeiras entradas ou despesas para acompanhar seu fluxo.
             </p>
             <Link
               href="/transactions/new"
-              className="inline-flex items-center gap-2 px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-medium text-xs rounded-xl shadow-xs transition-all"
+              className="inline-flex items-center gap-2 px-4 py-2 bg-ink hover:opacity-90 text-page font-medium text-xs rounded-xl shadow-xs transition-all"
             >
               Adicionar primeira transação
             </Link>
@@ -148,7 +149,7 @@ export default function TransactionsPage() {
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="bg-slate-50/80 dark:bg-slate-800/40 text-[11px] uppercase font-semibold tracking-wider text-slate-400 dark:text-slate-500 border-b border-slate-100 dark:border-slate-800/80">
+              <thead className="bg-page/80 text-[11px] uppercase font-semibold tracking-wider text-mute border-b border-line">
                 <tr>
                   <th className="px-5 py-3.5">Data</th>
                   <th className="px-5 py-3.5">Descrição</th>
@@ -158,22 +159,22 @@ export default function TransactionsPage() {
                   <th className="px-5 py-3.5 text-center">Ações</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60">
+              <tbody className="divide-y divide-line">
                 {transactions.map((transaction: any) => {
                   const isIncome = transaction.type === 'INCOME';
                   return (
                     <tr
                       key={transaction.id}
-                      className="hover:bg-slate-50/60 dark:hover:bg-slate-800/30 transition-colors"
+                      className="hover:bg-page/60 transition-colors"
                     >
-                      <td className="px-5 py-4 whitespace-nowrap text-xs text-slate-500 dark:text-slate-400 font-mono">
+                      <td className="px-5 py-4 whitespace-nowrap text-xs text-mute font-mono">
                         {formatDatePtBR(transaction.date)}
                       </td>
-                      <td className="px-5 py-4 font-medium text-slate-900 dark:text-slate-100">
+                      <td className="px-5 py-4 font-medium text-ink">
                         {transaction.description}
                       </td>
-                      <td className="hidden sm:table-cell px-5 py-4 text-xs text-slate-500 dark:text-slate-400">
-                        <span className="px-2.5 py-1 rounded-md bg-slate-100 dark:bg-slate-800 font-medium">
+                      <td className="hidden sm:table-cell px-5 py-4 text-xs text-mute">
+                        <span className="px-2.5 py-1 rounded-md bg-chip font-medium">
                           {transaction.category}
                         </span>
                       </td>
@@ -181,13 +182,13 @@ export default function TransactionsPage() {
                         <span
                           className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold ${
                             isIncome
-                              ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 border border-emerald-200/80 dark:border-emerald-800/60'
-                              : 'bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-400 border border-rose-200/80 dark:border-rose-800/60'
+                              ? 'bg-chip text-pos border border-line/80 '
+                              : 'bg-chip text-gold '
                           }`}
                         >
                           <span
                             className={`w-1.5 h-1.5 rounded-full ${
-                              isIncome ? 'bg-emerald-500' : 'bg-rose-500'
+                              isIncome ? 'bg-pos' : 'bg-gold'
                             }`}
                           />
                           {isIncome ? 'Receita' : 'Despesa'}
@@ -196,8 +197,8 @@ export default function TransactionsPage() {
                       <td
                         className={`px-5 py-4 whitespace-nowrap font-bold text-right ${
                           isIncome
-                            ? 'text-emerald-600 dark:text-emerald-400'
-                            : 'text-slate-900 dark:text-slate-100'
+                            ? 'text-pos '
+                            : 'text-ink '
                         }`}
                       >
                         {isIncome ? '+' : '-'} {formatCurrency(Math.abs(transaction.amount))}
@@ -206,17 +207,19 @@ export default function TransactionsPage() {
                         <div className="inline-flex items-center gap-2">
                           <Link
                             href={`/transactions/${transaction.id}`}
-                            className="p-1.5 rounded-lg text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/40 transition-colors"
+                            className="p-1.5 rounded-lg text-mute hover:text-gold hover:bg-chip transition-colors"
                             title="Editar"
+                            aria-label="Editar"
                           >
-                            ✏️
+                            <Icon name="edit" className="h-4 w-4" />
                           </Link>
                           <button
                             onClick={() => handleDelete(transaction.id)}
-                            className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors"
+                            className="p-1.5 rounded-lg text-mute hover:text-gold hover:bg-chip transition-colors"
                             title="Excluir"
+                            aria-label="Excluir"
                           >
-                            🗑️
+                            <Icon name="trash" className="h-4 w-4" />
                           </button>
                         </div>
                       </td>

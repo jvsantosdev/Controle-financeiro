@@ -8,7 +8,24 @@ import IncomeExpenseChart, { type IncomeExpenseData } from '@/components/dashboa
 import CategoryDistributionChart, { type CategoryAmount } from '@/components/dashboard/CategoryDistributionChart';
 import LatestTransactionsWidget from '@/components/dashboard/LatestTransactionsWidget';
 import AppShell from '@/components/layout/AppShell';
+import Icon, { type IconName } from '@/components/ui/Icon';
+import Sparkline from '@/components/ui/Sparkline';
+import { monthDelta, netSeries, savingsRate } from '@/lib/finance/dashboard-view';
 import type { DashboardSummary } from '@/lib/finance/dashboard';
+
+/** Separa o símbolo da moeda do valor para dar destaque ao número. */
+function splitMoney(cents: number): { symbol: string; value: string } {
+  const text = formatCurrency(cents);
+  const m = text.match(/^(-?R\$)\s*([\s\S]*)$/);
+  return m ? { symbol: m[1], value: m[2] } : { symbol: '', value: text };
+}
+
+const QUICK_ACTIONS: { href: string; icon: IconName; title: string; hint: string }[] = [
+  { href: '/transactions/new', icon: 'plus', title: 'Nova transação', hint: 'Entrada ou saída' },
+  { href: '/cards', icon: 'card', title: 'Meus cartões', hint: 'Gerenciar faturas' },
+  { href: '/budgets', icon: 'pie', title: 'Orçamentos', hint: 'Limites por categoria' },
+  { href: '/goals', icon: 'target', title: 'Metas', hint: 'Acompanhar poupança' },
+];
 
 export default function DashboardPage() {
   const { data: session } = useSession();
@@ -40,269 +57,193 @@ export default function DashboardPage() {
   }, []);
 
   const userName = session?.user?.name || session?.user?.email?.split('@')[0] || 'Usuário';
+  const delta = monthDelta(incomeExpense);
+  const economy = summary ? savingsRate(summary.monthlyIncome, summary.monthlyExpenses) : null;
+  const balance = summary ? splitMoney(summary.totalBalance) : null;
 
   return (
     <AppShell>
-      {/* Top Welcome Header */}
       <div className="mb-8">
-        <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">
-          Olá, {userName} 👋
-        </h1>
-        <p className="text-sm sm:text-base text-slate-500 dark:text-slate-400 mt-1">
-          Aqui está o panorama completo da sua saúde financeira.
-        </p>
+        <h1 className="font-serif font-normal text-3xl sm:text-4xl tracking-tight text-ink">Olá, {userName}</h1>
+        <p className="text-sm sm:text-base text-mute mt-1">Aqui está o panorama da sua vida financeira.</p>
       </div>
 
-      {/* Main Metric Cards Grid */}
       {loading ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 mb-8">
-          {[...Array(6)].map((_, i) => (
-            <div
-              key={i}
-              className="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200/80 dark:border-slate-800 animate-pulse h-32"
-            >
-              <div className="h-4 bg-slate-200 dark:bg-slate-800 rounded w-1/3 mb-4" />
-              <div className="h-8 bg-slate-200 dark:bg-slate-800 rounded w-2/3" />
-            </div>
-          ))}
+        <div className="space-y-4 mb-8">
+          <div className="bg-card rounded-[14px] border border-line animate-pulse h-40" />
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="bg-card rounded-[14px] border border-line animate-pulse h-24" />
+            <div className="bg-card rounded-[14px] border border-line animate-pulse h-24" />
+          </div>
         </div>
       ) : error ? (
-        <div className="p-4 mb-8 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/60 text-rose-700 dark:text-rose-300 rounded-xl text-sm">
-          {error}
-        </div>
-      ) : summary ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 mb-8">
-          {/* Saldo Atual */}
-          <div className="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-xs relative overflow-hidden group">
-            <div className="flex items-center justify-between mb-3">
-              <span className="text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-                Saldo Disponível
-              </span>
-              <div className="w-8 h-8 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 flex items-center justify-center text-sm font-bold">
-                💰
+        <div className="p-4 mb-8 bg-chip border border-line text-gold rounded-[10px] text-sm">{error}</div>
+      ) : summary && balance ? (
+        <div className="space-y-4 mb-8">
+          {/* Saldo */}
+          <div className="bg-card rounded-[14px] border border-line p-6 sm:p-8 flex items-end justify-between gap-6">
+            <div className="min-w-0">
+              <p className="text-[10px] uppercase tracking-[0.1em] text-mute mb-2">Saldo disponível</p>
+              <p className="font-serif italic text-4xl sm:text-6xl leading-none tracking-tight text-ink break-words">
+                {balance.symbol && (
+                  <span className="not-italic font-sans text-base sm:text-xl text-mute mr-1.5">{balance.symbol}</span>
+                )}
+                {balance.value}
+              </p>
+              <div className="mt-3 flex flex-wrap items-center gap-3">
+                {delta && (
+                  <span
+                    className={`font-mono text-[11px] px-2.5 py-1 rounded-full bg-chip ${
+                      delta.direction === 'down' ? 'text-gold' : 'text-pos'
+                    }`}
+                  >
+                    {delta.direction === 'down' ? '▼' : delta.direction === 'up' ? '▲' : '■'}{' '}
+                    {Math.abs(delta.pct).toLocaleString('pt-BR')}% resultado do mês vs. anterior
+                  </span>
+                )}
+                <span className="text-xs text-mute">Patrimônio líquido em caixa</span>
               </div>
             </div>
-            <p className="text-2xl sm:text-3xl font-extrabold text-emerald-600 dark:text-emerald-400 tracking-tight">
-              {formatCurrency(summary.totalBalance)}
-            </p>
-            <p className="text-xs text-slate-400 dark:text-slate-500 mt-2">
-              Patrimônio líquido em caixa
-            </p>
+            <Sparkline values={netSeries(incomeExpense)} className="hidden sm:block w-40 lg:w-52 h-14 shrink-0" />
           </div>
 
-          {/* Receitas */}
-          <div className="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-xs">
-            <div className="flex items-center justify-between mb-3">
-              <span className="text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-                Entradas (Mês)
-              </span>
-              <div className="w-8 h-8 rounded-lg bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400 flex items-center justify-center text-sm font-bold">
-                ↑
-              </div>
+          {/* Entradas e saídas */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="bg-card rounded-[14px] border border-line p-5">
+              <p className="text-[10px] uppercase tracking-[0.1em] text-mute mb-2">Entradas (mês)</p>
+              <p className="font-mono text-2xl tracking-tight text-pos flex items-center gap-2">
+                <Icon name="arrow-up" className="h-5 w-5 shrink-0" />
+                {formatCurrency(summary.monthlyIncome)}
+              </p>
+              <p className="text-xs text-mute mt-2">Total creditado neste mês</p>
             </div>
-            <p className="text-2xl sm:text-3xl font-extrabold text-blue-600 dark:text-blue-400 tracking-tight">
-              {formatCurrency(summary.monthlyIncome)}
-            </p>
-            <p className="text-xs text-slate-400 dark:text-slate-500 mt-2">
-              Total creditado neste mês
-            </p>
+            <div className="bg-card rounded-[14px] border border-line p-5">
+              <p className="text-[10px] uppercase tracking-[0.1em] text-mute mb-2">Saídas (mês)</p>
+              <p className="font-mono text-2xl tracking-tight text-gold flex items-center gap-2">
+                <Icon name="arrow-down" className="h-5 w-5 shrink-0" />
+                {formatCurrency(summary.monthlyExpenses)}
+              </p>
+              <p className="text-xs text-mute mt-2">Total gasto no período</p>
+            </div>
           </div>
 
-          {/* Despesas */}
-          <div className="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-xs">
-            <div className="flex items-center justify-between mb-3">
-              <span className="text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-                Saídas (Mês)
+          {/* Indicadores menores */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div className="bg-card rounded-[14px] border border-line p-4 flex items-center gap-3">
+              <span className="w-9 h-9 rounded-full bg-chip text-mute flex items-center justify-center shrink-0">
+                <Icon name="card" className="h-4 w-4" />
               </span>
-              <div className="w-8 h-8 rounded-lg bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 flex items-center justify-center text-sm font-bold">
-                ↓
+              <div className="min-w-0">
+                <p className="text-[10px] uppercase tracking-[0.1em] text-mute">Faturas a pagar</p>
+                <p className="font-mono text-base tracking-tight text-ink truncate">{formatCurrency(summary.upcomingBills)}</p>
               </div>
             </div>
-            <p className="text-2xl sm:text-3xl font-extrabold text-rose-600 dark:text-rose-400 tracking-tight">
-              {formatCurrency(summary.monthlyExpenses)}
-            </p>
-            <p className="text-xs text-slate-400 dark:text-slate-500 mt-2">
-              Total gasto no período
-            </p>
-          </div>
-
-          {/* Contas a Pagar */}
-          <div className="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-xs">
-            <div className="flex items-center justify-between mb-3">
-              <span className="text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-                Faturas a Pagar
+            <div className="bg-card rounded-[14px] border border-line p-4 flex items-center gap-3">
+              <span className="w-9 h-9 rounded-full bg-chip text-mute flex items-center justify-center shrink-0">
+                <Icon name="clock" className="h-4 w-4" />
               </span>
-              <div className="w-8 h-8 rounded-lg bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 flex items-center justify-center text-sm font-bold">
-                💳
+              <div className="min-w-0">
+                <p className="text-[10px] uppercase tracking-[0.1em] text-mute">Pendentes</p>
+                <p className="font-mono text-base text-ink">{summary.pendingTransactions}</p>
               </div>
             </div>
-            <p className="text-2xl sm:text-3xl font-extrabold text-indigo-600 dark:text-indigo-400 tracking-tight">
-              {formatCurrency(summary.upcomingBills)}
-            </p>
-            <p className="text-xs text-slate-400 dark:text-slate-500 mt-2">
-              Próximos vencimentos
-            </p>
-          </div>
-
-          {/* Transações Pendentes */}
-          <div className="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-xs">
-            <div className="flex items-center justify-between mb-3">
-              <span className="text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-                Pendentes
+            <div className="bg-card rounded-[14px] border border-line p-4 flex items-center gap-3">
+              <span className="w-9 h-9 rounded-full bg-chip text-mute flex items-center justify-center shrink-0">
+                <Icon name="coin" className="h-4 w-4" />
               </span>
-              <div className="w-8 h-8 rounded-lg bg-amber-50 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400 flex items-center justify-center text-sm font-bold">
-                ⏳
+              <div className="min-w-0">
+                <p className="text-[10px] uppercase tracking-[0.1em] text-mute">Métodos ativos</p>
+                <p className="font-mono text-base text-ink">{summary.paymentMethodsCount}</p>
               </div>
             </div>
-            <p className="text-2xl sm:text-3xl font-extrabold text-amber-600 dark:text-amber-400 tracking-tight">
-              {summary.pendingTransactions}
-            </p>
-            <p className="text-xs text-slate-400 dark:text-slate-500 mt-2">
-              Aguardando confirmação
-            </p>
-          </div>
-
-          {/* Métodos de Pagamento */}
-          <div className="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-xs">
-            <div className="flex items-center justify-between mb-3">
-              <span className="text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-                Métodos Ativos
-              </span>
-              <div className="w-8 h-8 rounded-lg bg-purple-50 dark:bg-purple-950/50 text-purple-600 dark:text-purple-400 flex items-center justify-center text-sm font-bold">
-                ✨
-              </div>
-            </div>
-            <p className="text-2xl sm:text-3xl font-extrabold text-purple-600 dark:text-purple-400 tracking-tight">
-              {summary.paymentMethodsCount}
-            </p>
-            <p className="text-xs text-slate-400 dark:text-slate-500 mt-2">
-              Cartões, contas e PIX cadastrados
-            </p>
           </div>
         </div>
       ) : null}
 
-      {/* Quick Navigation Cards */}
+      {/* Ações rápidas */}
       <div className="mb-8">
-        <h2 className="text-lg font-bold text-slate-900 dark:text-white mb-4">
-          Ações Rápidas
-        </h2>
+        <h2 className="font-serif text-xl text-ink mb-4">Ações rápidas</h2>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-          <Link
-            href="/transactions/new"
-            className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 hover:border-emerald-500 dark:hover:border-emerald-500 transition-all shadow-xs group flex flex-col items-center text-center"
-          >
-            <div className="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center text-lg mb-2 group-hover:scale-110 transition-transform">
-              ➕
-            </div>
-            <span className="text-sm font-semibold text-slate-800 dark:text-slate-200">Nova Transação</span>
-            <span className="text-xs text-slate-400 dark:text-slate-500 mt-0.5">Entrada ou saída</span>
-          </Link>
-
-          <Link
-            href="/cards"
-            className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 hover:border-purple-500 dark:hover:border-purple-500 transition-all shadow-xs group flex flex-col items-center text-center"
-          >
-            <div className="w-10 h-10 rounded-xl bg-purple-50 dark:bg-purple-950/60 text-purple-600 dark:text-purple-400 flex items-center justify-center text-lg mb-2 group-hover:scale-110 transition-transform">
-              💳
-            </div>
-            <span className="text-sm font-semibold text-slate-800 dark:text-slate-200">Meus Cartões</span>
-            <span className="text-xs text-slate-400 dark:text-slate-500 mt-0.5">Gerenciar faturas</span>
-          </Link>
-
-          <Link
-            href="/budgets"
-            className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 hover:border-blue-500 dark:hover:border-blue-500 transition-all shadow-xs group flex flex-col items-center text-center"
-          >
-            <div className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center text-lg mb-2 group-hover:scale-110 transition-transform">
-              📊
-            </div>
-            <span className="text-sm font-semibold text-slate-800 dark:text-slate-200">Orçamentos</span>
-            <span className="text-xs text-slate-400 dark:text-slate-500 mt-0.5">Limites por categoria</span>
-          </Link>
-
-          <Link
-            href="/goals"
-            className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 hover:border-amber-500 dark:hover:border-amber-500 transition-all shadow-xs group flex flex-col items-center text-center"
-          >
-            <div className="w-10 h-10 rounded-xl bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 flex items-center justify-center text-lg mb-2 group-hover:scale-110 transition-transform">
-              🎯
-            </div>
-            <span className="text-sm font-semibold text-slate-800 dark:text-slate-200">Metas</span>
-            <span className="text-xs text-slate-400 dark:text-slate-500 mt-0.5">Acompanhar poupança</span>
-          </Link>
-        </div>
-      </div>
-
-      {/* Charts Section */}
-      <div className="mb-8">
-        <h2 className="text-lg font-bold text-slate-900 dark:text-white mb-4">
-          Análise Financeira
-        </h2>
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <div className="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-xs">
-            <IncomeExpenseChart data={incomeExpense} />
-          </div>
-          <div className="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-xs">
-            <CategoryDistributionChart data={categories} />
-          </div>
-        </div>
-      </div>
-
-      {/* Latest Transactions and Tips */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-2 bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-xs">
-          <div className="flex items-center justify-between mb-5">
-            <h2 className="text-base font-bold text-slate-900 dark:text-white">
-              Últimas Transações
-            </h2>
+          {QUICK_ACTIONS.map((a) => (
             <Link
-              href="/transactions"
-              className="text-xs font-semibold text-emerald-600 dark:text-emerald-400 hover:underline"
+              key={a.href}
+              href={a.href}
+              className="p-4 rounded-[14px] bg-card border border-line hover:border-gold transition-colors flex flex-col items-center text-center"
             >
+              <span className="w-10 h-10 rounded-full bg-chip text-gold flex items-center justify-center mb-2">
+                <Icon name={a.icon} className="h-5 w-5" />
+              </span>
+              <span className="text-sm font-semibold text-ink">{a.title}</span>
+              <span className="text-xs text-mute mt-0.5">{a.hint}</span>
+            </Link>
+          ))}
+        </div>
+      </div>
+
+      {/* Gráficos */}
+      <div className="mb-8">
+        <h2 className="font-serif text-xl text-ink mb-4">Análise financeira</h2>
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <IncomeExpenseChart data={incomeExpense} />
+          <CategoryDistributionChart data={categories} />
+        </div>
+      </div>
+
+      {/* Últimas transações e dicas */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="lg:col-span-2 bg-card p-6 rounded-[14px] border border-line">
+          <div className="flex items-center justify-between mb-3">
+            <h2 className="font-serif text-xl text-ink">Últimas transações</h2>
+            <Link href="/transactions" className="text-xs font-semibold text-gold hover:underline">
               Ver todas →
             </Link>
           </div>
           <LatestTransactionsWidget />
         </div>
 
-        {/* Financial Insights Card */}
-        <div className="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-xs flex flex-col justify-between">
+        <div className="bg-card p-6 rounded-[14px] border border-line flex flex-col justify-between">
           <div>
-            <h2 className="text-base font-bold text-slate-900 dark:text-white mb-4">
-              Insights & Boas Práticas
-            </h2>
-            <div className="space-y-3.5">
-              <div className="p-3.5 rounded-xl bg-emerald-50/60 dark:bg-emerald-950/30 border border-emerald-100 dark:border-emerald-900/40">
-                <p className="text-xs font-bold text-emerald-800 dark:text-emerald-300 mb-1">
-                  💡 Regra dos 50-30-20
-                </p>
-                <p className="text-xs text-emerald-700/90 dark:text-emerald-400 leading-relaxed">
+            <h2 className="font-serif text-xl text-ink mb-4">Boas práticas</h2>
+            <div className="space-y-3">
+              <div className="p-3.5 rounded-[10px] bg-chip">
+                <p className="text-xs font-semibold text-ink mb-1">Regra dos 50-30-20</p>
+                <p className="text-xs text-mute leading-relaxed">
                   Reserve 50% para necessidades, 30% para desejos pessoais e 20% para suas metas financeiras.
                 </p>
               </div>
-
-              <div className="p-3.5 rounded-xl bg-blue-50/60 dark:bg-blue-950/30 border border-blue-100 dark:border-blue-900/40">
-                <p className="text-xs font-bold text-blue-800 dark:text-blue-300 mb-1">
-                  🛡️ Fundo de Emergência
-                </p>
-                <p className="text-xs text-blue-700/90 dark:text-blue-400 leading-relaxed">
+              <div className="p-3.5 rounded-[10px] bg-chip">
+                <p className="text-xs font-semibold text-ink mb-1">Fundo de emergência</p>
+                <p className="text-xs text-mute leading-relaxed">
                   Busque acumular entre 3 e 6 meses de despesas fixas para imprevistos.
                 </p>
               </div>
             </div>
           </div>
 
-          <div className="pt-4 mt-4 border-t border-slate-100 dark:border-slate-800 text-center">
-            <Link
-              href="/goals"
-              className="text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
-            >
+          <div className="pt-4 mt-4 border-t border-line text-center">
+            <Link href="/goals" className="text-xs font-semibold text-mute hover:text-ink transition-colors">
               Planejar nova meta de poupança →
             </Link>
           </div>
         </div>
       </div>
+
+      {/* Fita de resumo */}
+      {summary && (
+        <div className="mt-8 pt-4 border-t border-line flex flex-wrap gap-x-6 gap-y-1 font-mono text-[11px] text-mute">
+          <span>
+            ENTRADAS <span className="text-pos">▲ {formatCurrency(summary.monthlyIncome)}</span>
+          </span>
+          <span>
+            SAÍDAS <span className="text-gold">▼ {formatCurrency(summary.monthlyExpenses)}</span>
+          </span>
+          {economy !== null && (
+            <span>
+              ECONOMIA <span className="text-ink">{economy.toLocaleString('pt-BR')}%</span>
+            </span>
+          )}
+        </div>
+      )}
     </AppShell>
   );
 }

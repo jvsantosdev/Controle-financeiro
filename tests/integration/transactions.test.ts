@@ -41,6 +41,18 @@ describe('método de pagamento nas transações', () => {
     expect(await prisma.transaction.count()).toBe(0);
   });
 
+  it('POST com paymentMethodId vazio (formulário sem método) → 201 e método nulo', async () => {
+    const { a } = await seed();
+    actAs(a.id);
+    const res = await transactions.POST(
+      jsonRequest('POST', '/api/transactions', { ...baseBody, paymentMethodId: '' }),
+      noParams,
+    );
+    expect(res.status).toBe(201);
+    const saved = await prisma.transaction.findFirstOrThrow();
+    expect(saved.paymentMethodId).toBeNull();
+  });
+
   it('POST com o próprio método → 201', async () => {
     const { a, methodA } = await seed();
     actAs(a.id);
