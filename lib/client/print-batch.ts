@@ -39,7 +39,10 @@ export class ReadError extends Error {
   }
 }
 
-/** Lê um item por vez. Falhas ficam isoladas; um 429 (limite do dia) interrompe o lote. */
+/**
+ * Lê um item por vez. Falhas ficam isoladas, mas o lote para no limite do dia (429) ou com a IA fora (503),
+ * porque o servidor desconta a leitura antes de chamar a IA. `shouldStop` evita enviar o resto se a tela fechou.
+ */
 export async function readInSequence<T, R>(
   items: T[],
   readOne: (item: T) => Promise<R>,
@@ -47,16 +50,18 @@ export async function readInSequence<T, R>(
     onStart(item: T, index: number): void;
     onDone(item: T, result: R): void;
     onFail(item: T, message: string): void;
+    shouldStop?(): boolean;
   },
 ): Promise<{ stopped: string | null }> {
   for (const [index, item] of items.entries()) {
+    if (hooks.shouldStop?.()) break;
     hooks.onStart(item, index);
     try {
       hooks.onDone(item, await readOne(item));
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Não foi possível ler. Tente novamente.';
       hooks.onFail(item, message);
-      if (err instanceof ReadError && err.status === 429) return { stopped: message };
+      if (err instanceof ReadError && (err.status === 429 || err.status === 503)) return { stopped: message };
     }
   }
   return { stopped: null };

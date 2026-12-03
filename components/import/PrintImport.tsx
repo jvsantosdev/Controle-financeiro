@@ -80,7 +80,15 @@ export default function PrintImport() {
   const reading = progress !== null;
 
   queueRef.current = queue;
-  useEffect(() => () => queueRef.current.forEach((q) => URL.revokeObjectURL(q.url)), []);
+  const mounted = useRef(true);
+  const busy = reading || confirming;
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      queueRef.current.forEach((q) => URL.revokeObjectURL(q.url));
+    };
+  }, []);
 
   useEffect(() => {
     fetch('/api/payment-methods')
@@ -138,6 +146,7 @@ export default function PrintImport() {
     setProgress({ current: 1, total: toRead.length });
     try {
       const { stopped } = await readInSequence(toRead, readPrint, {
+        shouldStop: () => !mounted.current,
         onStart: (print, index) => {
           setProgress({ current: index + 1, total: toRead.length });
           patchPrint(print.id, { status: 'reading', message: undefined });
@@ -250,9 +259,9 @@ export default function PrintImport() {
           onDrop={(e) => {
             e.preventDefault();
             setIsDragging(false);
-            if (!reading) handleFiles(e.dataTransfer.files);
+            if (!busy) handleFiles(e.dataTransfer.files);
           }}
-          onClick={() => !reading && fileInputRef.current?.click()}
+          onClick={() => !busy && fileInputRef.current?.click()}
           className={`border-2 border-dashed rounded-[14px] p-8 text-center cursor-pointer transition-all ${
             isDragging ? 'border-pos bg-chip/50' : 'border-line bg-page/30'
           }`}
@@ -263,7 +272,7 @@ export default function PrintImport() {
             multiple
             accept="image/png,image/jpeg,image/webp"
             onChange={(e) => handleFiles(e.target.files)}
-            disabled={reading}
+            disabled={busy}
             className="hidden"
             data-testid="print-file-input"
           />
@@ -283,7 +292,7 @@ export default function PrintImport() {
                 <button
                   type="button"
                   onClick={() => removePrint(print)}
-                  disabled={reading}
+                  disabled={busy}
                   aria-label={`Remover ${print.file.name}`}
                   title="Remover"
                   className="absolute top-1.5 right-1.5 w-7 h-7 rounded-full bg-ink text-page flex items-center justify-center disabled:opacity-40"
@@ -459,7 +468,7 @@ export default function PrintImport() {
                               />
                               {row.duplicate && (
                                 <span className="inline-block mt-1 text-xs font-medium text-gold">
-                                  já lançado{row.checked ? ' (será lançado de novo)' : ''}
+                                  {row.serverDuplicate ? 'já lançado' : 'repetido em outro print'}{row.checked ? ' (será lançado mesmo assim)' : ''}
                                 </span>
                               )}
                             </div>

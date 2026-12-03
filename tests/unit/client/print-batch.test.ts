@@ -89,6 +89,24 @@ describe('readInSequence', () => {
     expect(h.onDone).toHaveBeenCalledTimes(1);
     expect(result.stopped).toBe(message);
   });
+
+  it('serviço de IA fora (503) para o lote', async () => {
+    const readOne = vi.fn(async () => {
+      throw new ReadError('A leitura de prints está indisponível no momento.', 503);
+    });
+    const result = await readInSequence([1, 2, 3], readOne, hooks());
+    expect(readOne).toHaveBeenCalledTimes(1);
+    expect(result.stopped).toContain('indisponível');
+  });
+
+  it('tela fechada no meio: não envia as imagens que faltam', async () => {
+    let open = true;
+    const readOne = vi.fn(async () => {
+      open = false;
+    });
+    await readInSequence([1, 2, 3], readOne, { ...hooks(), shouldStop: () => !open });
+    expect(readOne).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe('linhas do lote', () => {
