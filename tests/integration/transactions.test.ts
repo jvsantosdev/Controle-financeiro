@@ -53,6 +53,32 @@ describe('método de pagamento nas transações', () => {
     expect(saved.paymentMethodId).toBeNull();
   });
 
+  it('PUT com paymentMethodId vazio tira o método; sem o campo, mantém', async () => {
+    const { a, methodA } = await seed();
+    actAs(a.id);
+    const tx = await prisma.transaction.create({
+      data: {
+        userId: a.id,
+        description: 'Almoço',
+        amount: 4500,
+        date: new Date('2026-11-10T12:00:00.000Z'),
+        category: 'Alimentação',
+        type: 'EXPENSE',
+        status: 'PAID',
+        paymentMethodId: methodA.id,
+      },
+    });
+    const put = (body: object) =>
+      transactionById.PUT(jsonRequest('PUT', `/api/transactions/${tx.id}`, body), idCtx(tx.id));
+    const saved = () => prisma.transaction.findUniqueOrThrow({ where: { id: tx.id } });
+
+    expect((await put({ description: 'Jantar' })).status).toBe(200);
+    expect((await saved()).paymentMethodId).toBe(methodA.id);
+
+    expect((await put({ paymentMethodId: '' })).status).toBe(200);
+    expect((await saved()).paymentMethodId).toBeNull();
+  });
+
   it('POST com o próprio método → 201', async () => {
     const { a, methodA } = await seed();
     actAs(a.id);

@@ -26,11 +26,12 @@ export const transactionSchema = z.object({
   date: z.string().datetime('Data inválida'),
   category: z.string().trim().min(1, 'Categoria é obrigatória').transform(normalizeCategory),
   type: z.enum(['INCOME', 'EXPENSE']),
-  // O formulário manda '' quando nenhum método é escolhido; isso vira "sem método".
+  // O formulário manda '' quando nenhum método é escolhido: isso vira "sem método" (na edição, tira o atual).
+  // Campo ausente não mexe no que está gravado.
   paymentMethodId: z
     .string()
-    .optional()
-    .transform((v) => (v ? v : undefined)),
+    .nullish()
+    .transform((v) => (v === '' ? null : v)),
   status: z.enum(['PAID', 'PENDING']).default('PAID'),
   notes: z.string().optional(),
 });
