@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import { parseCurrencyToCents, formatCurrency } from '@/lib/validation';
 import { dateInputToISO, todayInputSP } from '@/lib/finance/dates';
 
@@ -17,20 +18,14 @@ interface TransactionFormProps {
     status: 'PAID' | 'PENDING';
     notes?: string;
   };
-  paymentMethods?: Array<{ id: string; name: string }>;
 }
 
-export default function TransactionForm({
-  initialData,
-  paymentMethods: propPaymentMethods = [],
-}: TransactionFormProps) {
+export default function TransactionForm({ initialData }: TransactionFormProps) {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [fetchedPaymentMethods, setFetchedPaymentMethods] = useState<
-    Array<{ id: string; name: string }>
-  >([]);
-  const [fetchingPaymentMethods, setFetchingPaymentMethods] = useState(false);
+  const [paymentMethods, setPaymentMethods] = useState<Array<{ id: string; name: string }>>([]);
+  const [fetchingPaymentMethods, setFetchingPaymentMethods] = useState(true);
 
   const [formData, setFormData] = useState({
     description: initialData?.description || '',
@@ -58,17 +53,10 @@ export default function TransactionForm({
 
   useEffect(() => {
     const fetchPaymentMethods = async () => {
-      if (propPaymentMethods.length > 0) {
-        setFetchedPaymentMethods(propPaymentMethods);
-        return;
-      }
-
       try {
-        setFetchingPaymentMethods(true);
         const response = await fetch('/api/payment-methods');
         if (!response.ok) throw new Error('Failed to fetch payment methods');
-        const data = await response.json();
-        setFetchedPaymentMethods(data);
+        setPaymentMethods(await response.json());
       } catch (err) {
         console.error('Error fetching payment methods:', err);
       } finally {
@@ -77,10 +65,7 @@ export default function TransactionForm({
     };
 
     fetchPaymentMethods();
-  }, [propPaymentMethods]);
-
-  const paymentMethods =
-    propPaymentMethods.length > 0 ? propPaymentMethods : fetchedPaymentMethods;
+  }, []);
 
   const handleChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>
@@ -268,6 +253,14 @@ export default function TransactionForm({
               ))
             )}
           </select>
+          {!fetchingPaymentMethods && paymentMethods.length === 0 && (
+            <p className="text-xs text-mute mt-1.5">
+              Nenhum cartão ou conta cadastrado.{' '}
+              <Link href="/cards" className="text-gold hover:underline">
+                Cadastrar
+              </Link>
+            </p>
+          )}
         </div>
 
         <div>
