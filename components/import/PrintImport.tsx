@@ -6,6 +6,7 @@ import { formatCurrency, formatDatePtBR } from '@/lib/validation';
 import { resizeImageForUpload } from '@/lib/client/resize-image';
 import { parseMoneyToCents, formatCentsForInput } from '@/lib/client/money';
 import Icon from '@/components/ui/Icon';
+import { addFiles, appendRows, MAX_PRINTS, ReadError, readInSequence, removeSource, type BatchRow } from '@/lib/client/print-batch';
 
 interface PrintItem {
   description: string;
@@ -19,12 +20,24 @@ interface PrintItem {
   duplicate: boolean;
 }
 
-interface Row extends PrintItem {
+type Row = PrintItem &
+  BatchRow & {
+    id: number;
+    amountText: string;
+    status: 'PAID' | 'PENDING';
+  };
+
+interface QueuedPrint {
   id: number;
-  checked: boolean;
-  amountText: string;
-  status: 'PAID' | 'PENDING';
+  file: File;
+  url: string;
+  status: 'pending' | 'reading' | 'done' | 'failed';
+  message?: string;
 }
+
+const MAX_IMPORT = 200;
+
+const STATUS_LABEL = { pending: 'Aguardando leitura', reading: 'Lendo...', done: 'Lido', failed: 'Falhou' } as const;
 
 interface PaymentMethodOption {
   id: string;
@@ -49,30 +62,25 @@ const inputClass =
   'w-full px-2.5 py-1.5 rounded-lg border border-line bg-card text-xs text-ink focus:outline-none focus:ring-2 focus:ring-gold/40';
 
 export default function PrintImport() {
-  const [file, setFile] = useState<File | null>(null);
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [queue, setQueue] = useState<QueuedPrint[]>([]);
   const [isDragging, setIsDragging] = useState(false);
-  const [reading, setReading] = useState(false);
+  const [progress, setProgress] = useState<{ current: number; total: number } | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const [rows, setRows] = useState<Row[] | null>(null);
-  const [warnings, setWarnings] = useState<string[]>([]);
+  const [warnings, setWarnings] = useState<{ sourceId: number; text: string }[]>([]);
   const [categories, setCategories] = useState<string[]>([]);
   const [remainingToday, setRemainingToday] = useState<number | null>(null);
   const [paymentMethods, setPaymentMethods] = useState<PaymentMethodOption[]>([]);
   const [paymentMethodId, setPaymentMethodId] = useState('');
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const nextId = useRef(1);
+  const queueRef = useRef<QueuedPrint[]>([]);
+  const reading = progress !== null;
 
-  useEffect(() => {
-    if (!file) {
-      setPreviewUrl(null);
-      return;
-    }
-    const url = URL.createObjectURL(file);
-    setPreviewUrl(url);
-    return () => URL.revokeObjectURL(url);
-  }, [file]);
+  queueRef.current = queue;
+  useEffect(() => () => queueRef.current.forEach((q) => URL.revokeObjectURL(q.url)), []);
 
   useEffect(() => {
     fetch('/api/payment-methods')
@@ -83,46 +91,81 @@ export default function PrintImport() {
       .catch(() => {});
   }, []);
 
-  const handleFileSelect = (selected: File | undefined) => {
-    if (!selected) return;
-    setFile(selected);
-    setRows(null);
-    setWarnings([]);
-    setError(null);
+  const handleFiles = (list: FileList | null) => {
+    if (!list?.length) return;
+    const { files, notices } = addFiles(
+      queue.map((q) => q.file),
+      Array.from(list),
+    );
+    const added = files.slice(queue.length).map(
+      (file): QueuedPrint => ({ id: nextId.current++, file, url: URL.createObjectURL(file), status: 'pending' }),
+    );
+    setQueue([...queue, ...added]);
+    setError(notices.length ? notices.join(' ') : null);
     setSuccess(null);
+    if (fileInputRef.current) fileInputRef.current.value = '';
+  };
+
+  const removePrint = (print: QueuedPrint) => {
+    URL.revokeObjectURL(print.url);
+    setQueue((prev) => prev.filter((q) => q.id !== print.id));
+    setWarnings((prev) => prev.filter((w) => w.sourceId !== print.id));
+    setRows((prev) => {
+      if (!prev) return prev;
+      const left = removeSource(prev, print.id);
+      return left.length ? left : null;
+    });
+  };
+
+  const patchPrint = (id: number, patch: Partial<QueuedPrint>) =>
+    setQueue((prev) => prev.map((q) => (q.id === id ? { ...q, ...patch } : q)));
+
+  const toRead = queue.filter((q) => q.status === 'pending' || q.status === 'failed');
+
+  const readPrint = async (print: QueuedPrint): Promise<any> => {
+    const formData = new FormData();
+    formData.append('file', await resizeImageForUpload(print.file));
+    const response = await fetch('/api/import/print', { method: 'POST', body: formData });
+    const data = await readJson(response);
+    if (!response.ok || !data) throw new ReadError(data?.error || httpMessage(response.status), response.status);
+    return data;
   };
 
   const handleRead = async () => {
-    if (!file) return;
+    if (toRead.length === 0) return;
+    setError(null);
+    setSuccess(null);
+    setProgress({ current: 1, total: toRead.length });
     try {
-      setReading(true);
-      setError(null);
-      setSuccess(null);
-      const upload = await resizeImageForUpload(file);
-      const formData = new FormData();
-      formData.append('file', upload);
-      const response = await fetch('/api/import/print', { method: 'POST', body: formData });
-      const data = await readJson(response);
-      if (!response.ok) throw new Error(data?.error || httpMessage(response.status));
-      if (!data) throw new Error(httpMessage(response.status));
-
-      const items: PrintItem[] = data.items ?? [];
-      setRows(
-        items.map((item, i) => ({
-          ...item,
-          id: i,
-          amountText: formatCentsForInput(item.amount),
-          checked: !item.ignored && !item.duplicate,
-          status: 'PAID' as const,
-        }))
-      );
-      setWarnings(data.warnings ?? []);
-      setCategories(data.categories ?? []);
-      setRemainingToday(typeof data.remainingToday === 'number' ? data.remainingToday : null);
-    } catch (err) {
-      setError(errMsg(err));
+      const { stopped } = await readInSequence(toRead, readPrint, {
+        onStart: (print, index) => {
+          setProgress({ current: index + 1, total: toRead.length });
+          patchPrint(print.id, { status: 'reading', message: undefined });
+        },
+        onDone: (print, data) => {
+          const incoming: Row[] = ((data.items ?? []) as PrintItem[]).map((item) => ({
+            ...item,
+            id: nextId.current++,
+            sourceId: print.id,
+            serverDuplicate: item.duplicate,
+            amountText: formatCentsForInput(item.amount),
+            checked: false,
+            status: 'PAID',
+          }));
+          setRows((prev) => appendRows(prev ?? [], incoming));
+          setWarnings((prev) => [
+            ...prev,
+            ...((data.warnings ?? []) as string[]).map((w) => ({ sourceId: print.id, text: `${print.file.name}: ${w}` })),
+          ]);
+          setCategories((prev) => [...new Set([...prev, ...((data.categories ?? []) as string[])])]);
+          if (typeof data.remainingToday === 'number') setRemainingToday(data.remainingToday);
+          patchPrint(print.id, { status: 'done' });
+        },
+        onFail: (print, message) => patchPrint(print.id, { status: 'failed', message }),
+      });
+      if (stopped) setError(stopped);
     } finally {
-      setReading(false);
+      setProgress(null);
     }
   };
 
@@ -135,9 +178,10 @@ export default function PrintImport() {
   const rowInvalid = (r: Row) => parseMoneyToCents(r.amountText) === null || !/^\d{4}-\d{2}-\d{2}$/.test(r.date);
   const selected = rows?.filter((r) => r.checked && !r.ignored) ?? [];
   const hasInvalid = selected.some(rowInvalid);
+  const tooMany = selected.length > MAX_IMPORT;
 
   const handleConfirm = async () => {
-    if (selected.length === 0) return;
+    if (selected.length === 0 || tooMany) return;
     try {
       setConfirming(true);
       setError(null);
@@ -165,10 +209,10 @@ export default function PrintImport() {
       setSuccess(
         `Importação concluída! ${data.importedCount} lançamento(s) adicionado(s), ${data.skippedDuplicates ?? 0} repetido(s) pulado(s).`
       );
+      queue.forEach((q) => URL.revokeObjectURL(q.url));
+      setQueue([]);
       setRows(null);
       setWarnings([]);
-      setFile(null);
-      if (fileInputRef.current) fileInputRef.current.value = '';
     } catch (err) {
       setError(errMsg(err));
     } finally {
@@ -206,60 +250,80 @@ export default function PrintImport() {
           onDrop={(e) => {
             e.preventDefault();
             setIsDragging(false);
-            if (!reading) handleFileSelect(e.dataTransfer.files?.[0]);
+            if (!reading) handleFiles(e.dataTransfer.files);
           }}
           onClick={() => !reading && fileInputRef.current?.click()}
           className={`border-2 border-dashed rounded-[14px] p-8 text-center cursor-pointer transition-all ${
-            isDragging
-              ? 'border-pos bg-chip/50 '
-              : file
-              ? 'border-pos/50 bg-page/50 '
-              : 'border-line hover:border-line bg-page/30 '
+            isDragging ? 'border-pos bg-chip/50' : 'border-line bg-page/30'
           }`}
         >
           <input
             ref={fileInputRef}
             type="file"
+            multiple
             accept="image/png,image/jpeg,image/webp"
-            onChange={(e) => handleFileSelect(e.target.files?.[0])}
+            onChange={(e) => handleFiles(e.target.files)}
             disabled={reading}
             className="hidden"
             data-testid="print-file-input"
           />
-          {file && previewUrl ? (
-            <div className="flex flex-col items-center">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={previewUrl} alt="Miniatura do print" className="h-28 rounded-xl border border-line object-contain mb-3" />
-              <p className="font-semibold text-ink text-base break-all">{file.name}</p>
-              <p className="text-xs text-mute mt-1">
-                {(file.size / 1024).toFixed(1)} KB • Clique para escolher outra imagem
-              </p>
-            </div>
-          ) : (
-            <div>
-              <div className="w-12 h-12 mx-auto mb-3 rounded-[14px] bg-chip text-pos flex items-center justify-center text-xl">
-                <Icon name="upload" className="h-6 w-6" />
-              </div>
-              <p className="font-semibold text-ink text-sm sm:text-base">
-                Arraste o print ou clique para selecionar
-              </p>
-              <p className="text-xs text-mute mt-1">PNG, JPEG ou WEBP</p>
-            </div>
-          )}
+          <div className="w-12 h-12 mx-auto mb-3 rounded-[14px] bg-chip text-pos flex items-center justify-center">
+            <Icon name="upload" className="h-6 w-6" />
+          </div>
+          <p className="font-semibold text-ink text-sm sm:text-base">
+            {queue.length ? 'Adicionar mais prints' : 'Arraste os prints ou clique para selecionar'}
+          </p>
+          <p className="text-xs text-mute mt-1">PNG, JPEG ou WEBP, até {MAX_PRINTS} imagens</p>
         </div>
+
+        {queue.length > 0 && (
+          <ul className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 mt-5">
+            {queue.map((print) => (
+              <li key={print.id} className="relative min-w-0 rounded-xl border border-line bg-page/40 p-2">
+                <button
+                  type="button"
+                  onClick={() => removePrint(print)}
+                  disabled={reading}
+                  aria-label={`Remover ${print.file.name}`}
+                  title="Remover"
+                  className="absolute top-1.5 right-1.5 w-7 h-7 rounded-full bg-ink text-page flex items-center justify-center disabled:opacity-40"
+                >
+                  <Icon name="close" className="h-4 w-4" />
+                </button>
+                <a href={print.url} target="_blank" rel="noreferrer" title="Ver imagem">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={print.url} alt={`Miniatura de ${print.file.name}`} className="h-32 w-full object-contain rounded-lg" />
+                </a>
+                <p className="mt-2 text-xs font-semibold text-ink truncate" title={print.file.name}>
+                  {print.file.name}
+                </p>
+                <p className={`text-[11px] break-words ${print.status === 'failed' ? 'text-gold' : print.status === 'done' ? 'text-pos' : 'text-mute'}`}>
+                  {print.status === 'failed' ? print.message : STATUS_LABEL[print.status]}
+                </p>
+              </li>
+            ))}
+          </ul>
+        )}
 
         <div className="flex flex-wrap items-center gap-3 mt-6">
           <button
             onClick={handleRead}
-            disabled={!file || reading || confirming}
+            disabled={toRead.length === 0 || reading || confirming}
             className="px-5 py-2.5 rounded-xl text-xs font-semibold bg-ink text-page hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed transition-all"
           >
-            {reading ? 'Lendo print...' : 'Ler print'}
+            {progress
+              ? `Lendo ${progress.current} de ${progress.total}...`
+              : toRead.length > 1
+              ? `Ler ${toRead.length} prints`
+              : 'Ler print'}
           </button>
           {remainingToday !== null && (
             <span className="text-xs text-mute">
               {remainingToday} leitura(s) restante(s) hoje
             </span>
+          )}
+          {toRead.length > 0 && !reading && (
+            <span className="text-xs text-mute">Cada imagem gasta 1 leitura.</span>
           )}
         </div>
       </div>
@@ -274,7 +338,7 @@ export default function PrintImport() {
               <div className="space-y-2">
                 {warnings.map((w, idx) => (
                   <div key={idx} className="p-3 rounded-xl bg-chip/50 border border-line/60 text-xs font-semibold text-gold">
-                    {w}
+                    {w.text}
                   </div>
                 ))}
               </div>
@@ -286,7 +350,7 @@ export default function PrintImport() {
               <div>
                 <h3 className="font-bold text-base text-ink">Confira antes de gravar</h3>
                 <p className="text-xs text-mute mt-0.5">
-                  {rows.length === 0 ? 'Nenhum lançamento encontrado no print.' : `${rows.length} linha(s) lida(s). Edite o que precisar.`}
+                  {rows.length === 0 ? 'Nenhum lançamento encontrado.' : `${rows.length} linha(s) lida(s). Edite o que precisar.`}
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-3">
@@ -365,7 +429,7 @@ export default function PrintImport() {
                               checked={row.checked}
                               onChange={(e) => updateRow(row.id, { checked: e.target.checked })}
                               aria-label={`Importar ${row.description}`}
-                              className="w-4 h-4 accent-emerald-500"
+                              className="w-4 h-4 accent-[var(--pos)]"
                             />
                           )}
                         </td>
@@ -485,11 +549,14 @@ export default function PrintImport() {
             <div className="p-5 sm:p-6 border-t border-line">
               <button
                 onClick={handleConfirm}
-                disabled={selected.length === 0 || confirming || hasInvalid}
+                disabled={selected.length === 0 || confirming || hasInvalid || tooMany || reading}
                 className="px-5 py-2.5 rounded-xl text-xs font-semibold bg-ink hover:opacity-90 text-page shadow-sm disabled:opacity-40 disabled:cursor-not-allowed transition-all"
               >
                 {confirming ? 'Importando transações...' : `Confirmar (${selected.length})`}
               </button>
+              {tooMany && (
+                <p className="text-xs text-gold mt-2">Importe no máximo {MAX_IMPORT} lançamentos por vez: desmarque alguns.</p>
+              )}
             </div>
           </div>
         </div>
