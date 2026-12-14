@@ -32,6 +32,11 @@ enum PaymentMethodType {
   OTHER
 }
 
+enum PaymentMethodOwner {
+  PERSONAL
+  BUSINESS
+}
+
 model PaymentMethod {
   id          String   @id @default(cuid())
   userId      String
