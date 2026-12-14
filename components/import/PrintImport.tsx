@@ -42,7 +42,7 @@ const STATUS_LABEL = { pending: 'Aguardando leitura', reading: 'Lendo...', done:
 interface PaymentMethodOption {
   id: string;
   name: string;
-  lastFourDigits?: string | null;
+  owner?: 'PERSONAL' | 'BUSINESS';
 }
 
 async function readJson(response: Response): Promise<any> {
@@ -391,7 +391,7 @@ export default function PrintImport() {
                     {paymentMethods.map((pm) => (
                       <option key={pm.id} value={pm.id}>
                         {pm.name}
-                        {pm.lastFourDigits ? ` •••• ${pm.lastFourDigits}` : ''}
+                        {pm.owner === 'BUSINESS' ? ' (corporativo)' : ''}
                       </option>
                     ))}
                   </select>

@@ -13,7 +13,7 @@ export default function CardsPage() {
   const [formData, setFormData] = useState({
     type: 'CREDIT_CARD',
     name: '',
-    lastFourDigits: '',
+    owner: 'PERSONAL',
     closingDay: '',
     dueDay: '',
   });
@@ -72,7 +72,7 @@ export default function CardsPage() {
       setFormData({
         type: 'CREDIT_CARD',
         name: '',
-        lastFourDigits: '',
+        owner: 'PERSONAL',
         closingDay: '',
         dueDay: '',
       });
@@ -87,7 +87,7 @@ export default function CardsPage() {
     setFormData({
       type: method.type,
       name: method.name,
-      lastFourDigits: method.lastFourDigits || '',
+      owner: method.owner || 'PERSONAL',
       closingDay: method.closingDay?.toString() || '',
       dueDay: method.dueDay?.toString() || '',
     });
@@ -137,7 +137,7 @@ export default function CardsPage() {
             setFormData({
               type: 'CREDIT_CARD',
               name: '',
-              lastFourDigits: '',
+              owner: 'PERSONAL',
               closingDay: '',
               dueDay: '',
             });
@@ -205,17 +205,17 @@ export default function CardsPage() {
 
               <div>
                 <label className="block text-xs font-semibold uppercase tracking-wider text-mute mb-1.5">
-                  Últimos 4 Dígitos
+                  Uso
                 </label>
-                <input
-                  type="text"
-                  name="lastFourDigits"
-                  value={formData.lastFourDigits}
+                <select
+                  name="owner"
+                  value={formData.owner}
                   onChange={handleChange}
-                  className="w-full px-3.5 py-2.5 bg-page border border-line rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-gold text-ink font-mono"
-                  placeholder="4821"
-                  maxLength={4}
-                />
+                  className="w-full px-3.5 py-2.5 bg-page border border-line rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-gold text-ink"
+                >
+                  <option value="PERSONAL">Pessoal</option>
+                  <option value="BUSINESS">Corporativo</option>
+                </select>
               </div>
 
               {formData.type === 'CREDIT_CARD' && (
@@ -339,7 +339,7 @@ export default function CardsPage() {
 
                 <div className="flex items-center justify-between text-xs font-mono mb-4">
                   <span className="text-mute">
-                    {method.lastFourDigits ? `•••• •••• •••• ${method.lastFourDigits}` : 'Sem número'}
+                    {method.owner === 'BUSINESS' ? 'Corporativo' : 'Pessoal'}
                   </span>
                 </div>
 

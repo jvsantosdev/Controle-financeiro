@@ -41,7 +41,7 @@ export const updateTransactionSchema = transactionSchema.partial();
 export const paymentMethodSchema = z.object({
   type: z.enum(['CREDIT_CARD', 'DEBIT_CARD', 'PIX', 'CASH', 'OTHER']),
   name: z.string().min(1, 'Nome é obrigatório'),
-  lastFourDigits: z.string().optional(),
+  owner: z.enum(['PERSONAL', 'BUSINESS']).optional(),
   closingDay: z.number().int().min(1).max(31).optional(),
   dueDay: z.number().int().min(1).max(31).optional(),
 });
